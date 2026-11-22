@@ -49,13 +49,13 @@ impl Controller {
         }
     }
 
-    pub fn active_refresh_state(&mut self) -> Result<Vec<DeviceOutput>, DeviceError> {
+    pub fn active_refresh_state(&mut self) -> Result<Vec<(DeviceOutput, u32)>, DeviceError> {
         match self {
             Controller::Hid(device) => device.active_refresh_state(),
         }
     }
 
-    pub fn passive_refresh_state(&mut self) -> Result<Vec<DeviceOutput>, DeviceError> {
+    pub fn passive_refresh_state(&mut self) -> Result<Vec<(DeviceOutput, u32)>, DeviceError> {
         match self {
             Controller::Hid(device) => device.passive_refresh_state(),
         }
@@ -252,6 +252,11 @@ pub enum DeviceOutput {
     RightTrackpad(f32, f32, f32),
     RightTrackpadClick(bool),
     RightTrackpadTouch(bool),
+
+    /// (pitch, roll, yaw)
+    Gyro(f32, f32, f32),
+    /// (sway, surge, heave)
+    Accel(f32, f32, f32),
 }
 
 bitflags! {
@@ -741,7 +746,10 @@ pub trait Device {
     fn get_charging_packet(&self) -> Option<Vec<u8>>;
     fn get_battery_packet(&self) -> Option<Vec<u8>>;
     fn get_wireless_connected_status_packet(&self) -> Option<Vec<u8>>;
-    fn get_event_from_device_response(&mut self, response: &[u8]) -> Option<Vec<DeviceEvent>>;
+    fn get_event_from_device_response(
+        &mut self,
+        response: &[u8],
+    ) -> Option<(Vec<DeviceEvent>, u32)>;
     fn get_device_state(&self) -> &DeviceState;
     fn get_device_state_mut(&mut self) -> &mut DeviceState;
     fn prepare_write(&mut self) {}
@@ -755,7 +763,7 @@ pub trait Device {
     /// .1: events to return a layout to the current controller state
     fn get_flush_events(&self) -> (Vec<DeviceOutput>, Vec<DeviceOutput>);
 
-    fn wait_for_updates(&mut self, duration: Duration) -> Option<Vec<DeviceEvent>> {
+    fn wait_for_updates(&mut self, duration: Duration) -> Option<(Vec<DeviceEvent>, u32)> {
         let mut buf = self.get_response_buffer();
         let res = self
             .get_device_state()
@@ -782,20 +790,20 @@ pub trait Device {
     }
 
     /// Refreshes the state by querying all available information
-    fn active_refresh_state(&mut self) -> Result<Vec<DeviceOutput>, DeviceError> {
+    fn active_refresh_state(&mut self) -> Result<Vec<(DeviceOutput, u32)>, DeviceError> {
         let packets = self.get_query_packets();
 
-        let mut pressed_buttons: Vec<DeviceOutput> = vec![];
+        let mut pressed_buttons: Vec<(DeviceOutput, u32)> = vec![];
         let mut responded = false;
         for packet in packets.into_iter() {
             self.prepare_write();
             debug_println!("Write packet: {packet:?}");
             self.get_device_state().write_hid_report(&packet)?;
             std::thread::sleep(RESPONSE_DELAY);
-            if let Some(events) = self.wait_for_updates(Duration::from_secs(1)) {
+            if let Some((events, time)) = self.wait_for_updates(Duration::from_secs(1)) {
                 for event in events {
                     match event {
-                        DeviceEvent::ButtonPressed(button) => pressed_buttons.push(button),
+                        DeviceEvent::ButtonPressed(button) => pressed_buttons.push((button, time)),
                         _ => self.get_device_state_mut().update_self_with_event(&event),
                     }
                 }
@@ -818,13 +826,13 @@ pub trait Device {
 
     /// Refreshes the state by listening for events
     /// Only the battery level is actively queried because it is not communicated by the device on its own
-    fn passive_refresh_state(&mut self) -> Result<Vec<DeviceOutput>, DeviceError> {
+    fn passive_refresh_state(&mut self) -> Result<Vec<(DeviceOutput, u32)>, DeviceError> {
         let mut pressed_buttons = vec![];
         if self.allow_passive_refresh() {
-            if let Some(events) = self.wait_for_updates(PASSIVE_REFRESH_TIME_OUT) {
+            if let Some((events, time)) = self.wait_for_updates(PASSIVE_REFRESH_TIME_OUT) {
                 for event in events {
                     match event {
-                        DeviceEvent::ButtonPressed(button) => pressed_buttons.push(button),
+                        DeviceEvent::ButtonPressed(button) => pressed_buttons.push((button, time)),
                         DeviceEvent::Command(command) => self.try_apply(command)?,
                         _ => self.get_device_state_mut().update_self_with_event(&event),
                     }

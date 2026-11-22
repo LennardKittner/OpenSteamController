@@ -29,10 +29,16 @@ const RESPONSE_CONNECTION_EVENT: u8 = 0x79;
 const BUTTON_LOCATION: Range<usize> = 2..6;
 /// Range in the response containing the triggers
 const TRIGGER_LOCATION: Range<usize> = 6..10;
-/// Range in the response containing the left yoystick
+/// Range in the response containing the joysticks
 const JOYSTICK_LOCATION: Range<usize> = 10..18;
 /// Range in the response containing the trackpads (x y pressure)
 const TRACKPAD_LOCATION: Range<usize> = 18..30;
+/// Range in the response containing the event time
+const TIME_LOCATION: Range<usize> = 30..34;
+/// Range in the response containing the accelerometer (sway-right surge-forward heave-up)
+const ACCEL_LOCATION: Range<usize> = 34..40;
+/// Range in the response containing the gyroscope (pitch-back roll-right yaw-left)
+const GYRO_LOCATION: Range<usize> = 40..46;
 /// Max value of an analog input
 const ANALOG_MAX: f32 = 0b01111111_11111111 as f32;
 
@@ -45,6 +51,8 @@ pub struct SteamController {
     right_joystick: (f32, f32),
     left_trackpad: (f32, f32, f32),
     right_trackpad: (f32, f32, f32),
+    accel: (f32, f32, f32),
+    gyro: (f32, f32, f32),
 }
 
 bitflags! {
@@ -233,7 +241,7 @@ impl SteamController {
         ]
     }
 
-    /// Converts four bytes of data into controller input events for the left and right trackpad
+    /// Converts six bytes of data into controller input events for the left and right trackpad
     fn handle_trackpads(&mut self, response: [u8; 12]) -> Vec<DeviceEvent> {
         self.left_trackpad = Self::convert_analog_3d(response[0..6].try_into().unwrap());
         self.right_trackpad = Self::convert_analog_3d(response[6..12].try_into().unwrap());
@@ -249,6 +257,26 @@ impl SteamController {
                 self.right_trackpad.2,
             )),
         ]
+    }
+
+    /// Converts six bytes of data into controller input events for the accelerometer
+    fn handle_accel(&mut self, response: [u8; 6]) -> Vec<DeviceEvent> {
+        self.accel = Self::convert_analog_3d(response);
+        vec![DeviceEvent::ButtonPressed(DeviceOutput::Accel(
+            self.accel.0,
+            self.accel.1,
+            self.accel.2,
+        ))]
+    }
+
+    /// Converts six bytes of data into controller input events for the gyroscope
+    fn handle_gyro(&mut self, response: [u8; 6]) -> Vec<DeviceEvent> {
+        self.gyro = Self::convert_analog_3d(response);
+        vec![DeviceEvent::ButtonPressed(DeviceOutput::Gyro(
+            self.gyro.0,
+            self.gyro.1,
+            self.gyro.2,
+        ))]
     }
 
     fn handle_status(response: &[u8; 16]) -> Vec<DeviceEvent> {
@@ -311,8 +339,12 @@ impl Device for SteamController {
         None
     }
 
-    fn get_event_from_device_response(&mut self, response: &[u8]) -> Option<Vec<DeviceEvent>> {
+    fn get_event_from_device_response(
+        &mut self,
+        response: &[u8],
+    ) -> Option<(Vec<DeviceEvent>, u32)> {
         let mut events = vec![];
+        let mut time = 0;
         match response[0] {
             RESPONSE_STATUS_EVENT => {
                 events.append(&mut SteamController::handle_status(
@@ -320,6 +352,7 @@ impl Device for SteamController {
                 ));
             }
             respone if RESPONSE_INPUT_EVENT.contains(&respone) => {
+                time = u32::from_le_bytes(response[TIME_LOCATION].try_into().unwrap());
                 events.append(
                     &mut self.handle_buttons(response[BUTTON_LOCATION].try_into().unwrap()),
                 );
@@ -336,6 +369,8 @@ impl Device for SteamController {
                 events.append(
                     &mut self.handle_trackpads(response[TRACKPAD_LOCATION].try_into().unwrap()),
                 );
+                events.append(&mut self.handle_accel(response[ACCEL_LOCATION].try_into().unwrap()));
+                events.append(&mut self.handle_gyro(response[GYRO_LOCATION].try_into().unwrap()));
             }
             RESPONSE_CONNECTION_EVENT => {
                 if let Some(event) = SteamController::handle_connection(response[1]) {
@@ -350,7 +385,7 @@ impl Device for SteamController {
         if events.is_empty() {
             None
         } else {
-            Some(events)
+            Some((events, time))
         }
     }
 
@@ -424,7 +459,7 @@ impl Device for SteamController {
         true
     }
 
-    fn active_refresh_state(&mut self) -> Result<Vec<DeviceOutput>, super::DeviceError> {
+    fn active_refresh_state(&mut self) -> Result<Vec<(DeviceOutput, u32)>, super::DeviceError> {
         self.get_device_state()
             .write_hid_report(&SteamController::get_disable_lizard_mode_packet())?;
         Ok(Vec::new())
@@ -438,6 +473,8 @@ impl Device for SteamController {
             DeviceOutput::RightJoyStick(0.0, 0.0),
             DeviceOutput::LeftTrackpad(0.0, 0.0, 0.0),
             DeviceOutput::RightTrackpad(0.0, 0.0, 0.0),
+            DeviceOutput::Accel(0.0, 0.0, 0.0),
+            DeviceOutput::Gyro(0.0, 0.0, 0.0),
         ];
         let mut reset_events = vec![
             DeviceOutput::LeftTrigger(self.left_trigger),
@@ -454,6 +491,8 @@ impl Device for SteamController {
                 self.right_trackpad.1,
                 self.right_trackpad.2,
             ),
+            DeviceOutput::Accel(self.accel.0, self.accel.1, self.accel.2),
+            DeviceOutput::Gyro(self.gyro.0, self.gyro.1, self.gyro.2),
         ];
 
         let current_bitmap = Button::from_bits_truncate(self.bitmap);

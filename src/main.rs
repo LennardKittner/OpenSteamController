@@ -185,7 +185,7 @@ fn controller_handler(
 
                 let props = device.device_properties();
                 if let Some(virt_controller) = &mut virt_controller {
-                    for device_output in device_outputs {
+                    for (device_output, _time) in device_outputs {
                         for layout_output in
                             layout::map_device_output(&mut state, device_output, &props)
                         {
@@ -203,8 +203,9 @@ fn controller_handler(
                                                     &mut state, event, &props,
                                                 ) {
                                                     if let MappedOutput::Controller(
-                                                            controller_input,
-                                                        ) = layout_output {
+                                                        controller_input,
+                                                    ) = layout_output
+                                                    {
                                                         if let Err(e) = virt_controller
                                                             .send_input(controller_input)
                                                         {
