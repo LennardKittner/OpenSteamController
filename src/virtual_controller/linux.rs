@@ -1,4 +1,4 @@
-use std::{io, ops::Neg};
+use std::{io, ops::Neg, time::Instant};
 
 use crate::debug_println;
 use crate::virtual_controller::{
@@ -393,7 +393,7 @@ impl VirtualController {
 }
 
 impl AbstractVirtualController for VirtualController {
-    fn send_input(&mut self, input: ControllerInput) -> anyhow::Result<()> {
+    fn send_input(&mut self, input: ControllerInput, time: Instant) -> anyhow::Result<()> {
         let mut cevents = Vec::new();
         let mut mevents = Vec::new();
         match input {
@@ -562,6 +562,9 @@ impl AbstractVirtualController for VirtualController {
                     y.neg(),
                 ));
             }
+
+            ControllerInput::Gyro(_, _, _) => {}
+            ControllerInput::Accel(_, _, _) => {}
 
             _ => {
                 if let Some((input, pressed)) = map_digital_controller_input(self.emulation, input)
