@@ -80,9 +80,9 @@ pub enum ControllerInput {
     /// R5 (Steam) / P2 (Xbox) / FN2 (Sony / GripR2 (Linux) / TRIGGER_HAPPY2 (Linux-XBE) / TRIGGER_HAPPY2 (Linux-DSE)
     RightGrip2(bool),
 
-    /// (pitch, roll, yaw)
+    /// Right handed pitch (x-right), roll (y-forward), yaw (z-up)
     Gyro(f32, f32, f32),
-    /// (sway, surge, heave)
+    /// Right handed sway (x-right), surge (y-forward), heave (z-up)
     Accel(f32, f32, f32),
 
     // Mouse

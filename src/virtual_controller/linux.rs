@@ -563,8 +563,14 @@ impl AbstractVirtualController for VirtualController {
                 ));
             }
 
-            ControllerInput::Gyro(_, _, _) => {}
-            ControllerInput::Accel(_, _, _) => {}
+            ControllerInput::Gyro(_, _, _) => {
+                // Input: right handed pitch, roll, yaw
+                // DS4:   right handed pitch, yaw, roll
+            }
+            ControllerInput::Accel(_, _, _) => {
+                // Input: right handed sway, surge, heave
+                // DS4:   right handed sway, heave, surge
+            }
 
             _ => {
                 if let Some((input, pressed)) = map_digital_controller_input(self.emulation, input)
