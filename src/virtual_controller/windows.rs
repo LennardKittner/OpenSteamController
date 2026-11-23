@@ -1,4 +1,4 @@
-use std::{ops::Neg, time::Duration};
+use std::{ops::Neg, time::Duration, time::Instant};
 
 use crate::virtual_controller::{
     AbstractVirtualController, ControllerInput, ControllerOutput, EmulatedDevice,
