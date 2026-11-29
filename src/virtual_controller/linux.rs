@@ -51,26 +51,42 @@ const PRODUCT_ID_DUALSENSE_EDGE: u16 = 0x0df2;
 const PRODUCT_NAME_DUALSHOCK_4: &str = "PS4 Controller";
 const PRODUCT_NAME_DUALSENSE_EDGE: &str = "DualSense Edge Controller";
 
-fn emulated_device_info(device: EmulatedDevice) -> (u16, u16, &'static str) {
+fn emulated_device_info(device: EmulatedDevice) -> (InputId, &'static str) {
     match device {
         EmulatedDevice::Xbox360 => (
-            VENDOR_ID_MICROSOFT,
-            PRODUCT_ID_XBOX_360,
+            InputId::new(
+                BusType::BUS_USB,
+                VENDOR_ID_MICROSOFT,
+                PRODUCT_ID_XBOX_360,
+                0x0001,
+            ),
             PRODUCT_NAME_XBOX_360,
         ),
         EmulatedDevice::XboxElite => (
-            VENDOR_ID_MICROSOFT,
-            PRODUCT_ID_XBOX_ONE_ELITE,
+            InputId::new(
+                BusType::BUS_USB,
+                VENDOR_ID_MICROSOFT,
+                PRODUCT_ID_XBOX_ONE_ELITE,
+                0x0001,
+            ),
             PRODUCT_NAME_XBOX_ONE_ELITE,
         ),
         EmulatedDevice::DualShock4 => (
-            VENDOR_ID_SONY,
-            PRODUCT_ID_DUALSHOCK_4,
+            InputId::new(
+                BusType::BUS_USB,
+                VENDOR_ID_SONY,
+                PRODUCT_ID_DUALSHOCK_4,
+                0x8111,
+            ),
             PRODUCT_NAME_DUALSHOCK_4,
         ),
         EmulatedDevice::DualSenseEdge => (
-            VENDOR_ID_SONY,
-            PRODUCT_ID_DUALSENSE_EDGE,
+            InputId::new(
+                BusType::BUS_USB,
+                VENDOR_ID_SONY,
+                PRODUCT_ID_DUALSENSE_EDGE,
+                0x0001,
+            ),
             PRODUCT_NAME_DUALSENSE_EDGE,
         ),
     }
@@ -111,70 +127,6 @@ const HAT_LEFT: i32 = -1;
 const HAT_RIGHT: i32 = 1;
 const HAT_UP: i32 = -1;
 const HAT_DOWN: i32 = 1;
-
-// Missing from evdev-0.13.2
-const BTN_GRIPL: u16 = 0x224;
-const BTN_GRIPR: u16 = 0x225;
-const BTN_GRIPL2: u16 = 0x226;
-const BTN_GRIPR2: u16 = 0x227;
-
-fn map_absolute_controller_input(
-    device: EmulatedDevice,
-    input: ControllerInput,
-) -> Option<(AbsoluteAxisCode, i32)> {
-    Some(match (device, input) {
-        (_, ControllerInput::Up(pressed)) => (
-            AbsoluteAxisCode::ABS_HAT0Y,
-            if pressed { HAT_UP } else { HAT_NONE },
-        ),
-        (_, ControllerInput::Down(pressed)) => (
-            AbsoluteAxisCode::ABS_HAT0Y,
-            if pressed { HAT_DOWN } else { HAT_NONE },
-        ),
-        (_, ControllerInput::Left(pressed)) => (
-            AbsoluteAxisCode::ABS_HAT0X,
-            if pressed { HAT_LEFT } else { HAT_NONE },
-        ),
-        (_, ControllerInput::Right(pressed)) => (
-            AbsoluteAxisCode::ABS_HAT0X,
-            if pressed { HAT_RIGHT } else { HAT_NONE },
-        ),
-
-        (EmulatedDevice::DualShock4, ControllerInput::LeftTrigger(force)) => {
-            (AbsoluteAxisCode::ABS_RX, map_trigger(force))
-        }
-        (EmulatedDevice::DualShock4, ControllerInput::RightTrigger(force)) => {
-            (AbsoluteAxisCode::ABS_RY, map_trigger(force))
-        }
-
-        (_, ControllerInput::LeftTrigger(force)) => (AbsoluteAxisCode::ABS_Z, map_trigger(force)),
-        (_, ControllerInput::RightTrigger(force)) => (AbsoluteAxisCode::ABS_RZ, map_trigger(force)),
-
-        _ => return None,
-    })
-}
-
-fn map_absolute_controller_input_2d(
-    device: EmulatedDevice,
-    input: ControllerInput,
-) -> Option<((AbsoluteAxisCode, i32), (AbsoluteAxisCode, i32))> {
-    Some(match (device, input) {
-        (_, ControllerInput::LeftJoyStick(x, y)) => (
-            (AbsoluteAxisCode::ABS_X, map_stick(x)),
-            (AbsoluteAxisCode::ABS_Y, map_stick(y.neg())),
-        ),
-        (EmulatedDevice::DualShock4, ControllerInput::RightJoyStick(x, y)) => (
-            (AbsoluteAxisCode::ABS_Z, map_stick(x)),
-            (AbsoluteAxisCode::ABS_RZ, map_stick(y.neg())),
-        ),
-        (_, ControllerInput::RightJoyStick(x, y)) => (
-            (AbsoluteAxisCode::ABS_RX, map_stick(x)),
-            (AbsoluteAxisCode::ABS_RY, map_stick(y.neg())),
-        ),
-
-        _ => return None,
-    })
-}
 
 /// map generic controller input the the uinput specific events
 /// returns the controller input event and a bool specifying whether the input is pressed or
@@ -225,19 +177,19 @@ fn map_digital_controller_input(
             ControllerInput::RightTriggerClick(pressed) => (KeyCode::BTN_TR2, pressed),
             ControllerInput::RightThumb(pressed) => (KeyCode::BTN_THUMBR, pressed),
 
-            ControllerInput::LeftGrip1(pressed) => (KeyCode(BTN_GRIPL), pressed),
-            ControllerInput::LeftGrip2(pressed) => (KeyCode(BTN_GRIPL2), pressed),
-            ControllerInput::RightGrip1(pressed) => (KeyCode(BTN_GRIPR), pressed),
-            ControllerInput::RightGrip2(pressed) => (KeyCode(BTN_GRIPR2), pressed),
+            ControllerInput::LeftGrip1(pressed) => (KeyCode::BTN_GRIPL, pressed),
+            ControllerInput::LeftGrip2(pressed) => (KeyCode::BTN_GRIPL2, pressed),
+            ControllerInput::RightGrip1(pressed) => (KeyCode::BTN_GRIPR, pressed),
+            ControllerInput::RightGrip2(pressed) => (KeyCode::BTN_GRIPR2, pressed),
 
             _ => return None,
         },
 
         EmulatedDevice::DualShock4 => match input {
-            ControllerInput::A(pressed) => (KeyCode::BTN_EAST, pressed),
-            ControllerInput::B(pressed) => (KeyCode::BTN_NORTH, pressed),
-            ControllerInput::X(pressed) => (KeyCode::BTN_SOUTH, pressed),
-            ControllerInput::Y(pressed) => (KeyCode::BTN_WEST, pressed),
+            ControllerInput::A(pressed) => (KeyCode::BTN_SOUTH, pressed),
+            ControllerInput::B(pressed) => (KeyCode::BTN_EAST, pressed),
+            ControllerInput::X(pressed) => (KeyCode::BTN_WEST, pressed),
+            ControllerInput::Y(pressed) => (KeyCode::BTN_NORTH, pressed),
 
             ControllerInput::Up(pressed) => (KeyCode::BTN_DPAD_UP, pressed),
             ControllerInput::Down(pressed) => (KeyCode::BTN_DPAD_DOWN, pressed),
@@ -246,15 +198,15 @@ fn map_digital_controller_input(
 
             ControllerInput::Start(pressed) => (KeyCode::BTN_START, pressed),
             ControllerInput::Select(pressed) => (KeyCode::BTN_SELECT, pressed),
-            ControllerInput::Mode(pressed) => (KeyCode::BTN_THUMBR, pressed),
+            ControllerInput::Mode(pressed) => (KeyCode::BTN_MODE, pressed),
 
             ControllerInput::LeftBumper(pressed) => (KeyCode::BTN_TL, pressed),
             ControllerInput::LeftTriggerClick(pressed) => (KeyCode::BTN_TL2, pressed),
-            ControllerInput::LeftThumb(pressed) => (KeyCode::BTN_MODE, pressed),
+            ControllerInput::LeftThumb(pressed) => (KeyCode::BTN_THUMBL, pressed),
 
             ControllerInput::RightBumper(pressed) => (KeyCode::BTN_TR, pressed),
             ControllerInput::RightTriggerClick(pressed) => (KeyCode::BTN_TR2, pressed),
-            ControllerInput::RightThumb(pressed) => (KeyCode::BTN_THUMBL, pressed),
+            ControllerInput::RightThumb(pressed) => (KeyCode::BTN_THUMBR, pressed),
 
             _ => return None,
         },
@@ -282,10 +234,10 @@ fn map_digital_controller_input(
             ControllerInput::RightTriggerClick(pressed) => (KeyCode::BTN_TR2, pressed),
             ControllerInput::RightThumb(pressed) => (KeyCode::BTN_THUMBR, pressed),
 
-            ControllerInput::LeftGrip1(pressed) => (KeyCode(BTN_GRIPL), pressed),
-            ControllerInput::LeftGrip2(pressed) => (KeyCode(BTN_GRIPL2), pressed),
-            ControllerInput::RightGrip1(pressed) => (KeyCode(BTN_GRIPR), pressed),
-            ControllerInput::RightGrip2(pressed) => (KeyCode(BTN_GRIPR2), pressed),
+            ControllerInput::LeftGrip1(pressed) => (KeyCode::BTN_GRIPL, pressed),
+            ControllerInput::LeftGrip2(pressed) => (KeyCode::BTN_GRIPL2, pressed),
+            ControllerInput::RightGrip1(pressed) => (KeyCode::BTN_GRIPR, pressed),
+            ControllerInput::RightGrip2(pressed) => (KeyCode::BTN_GRIPR2, pressed),
 
             _ => return None,
         },
@@ -337,7 +289,7 @@ pub struct VirtualController {
 impl VirtualController {
     /// create new virtual controller
     pub fn new(emulation: EmulatedDevice) -> io::Result<VirtualController> {
-        let (vid, pid, name) = emulated_device_info(emulation);
+        let (input_id, name) = emulated_device_info(emulation);
 
         let mut controller_keys = AttributeSet::<KeyCode>::new();
         controller_keys.insert(KeyCode::BTN_NORTH);
@@ -366,10 +318,10 @@ impl VirtualController {
         }
         match emulation {
             EmulatedDevice::XboxElite | EmulatedDevice::DualSenseEdge => {
-                controller_keys.insert(KeyCode(BTN_GRIPL));
-                controller_keys.insert(KeyCode(BTN_GRIPL2));
-                controller_keys.insert(KeyCode(BTN_GRIPR));
-                controller_keys.insert(KeyCode(BTN_GRIPR2));
+                controller_keys.insert(KeyCode::BTN_GRIPL);
+                controller_keys.insert(KeyCode::BTN_GRIPL2);
+                controller_keys.insert(KeyCode::BTN_GRIPR);
+                controller_keys.insert(KeyCode::BTN_GRIPR2);
             }
             _ => {}
         }
@@ -379,7 +331,7 @@ impl VirtualController {
 
         let controller = VirtualDevice::builder()?
             .name(name)
-            .input_id(InputId::new(BusType::BUS_USB, vid, pid, 0x0110))
+            .input_id(input_id.clone())
             .with_keys(&controller_keys)?
             .with_absolute_axis(&UinputAbsSetup::new(
                 AbsoluteAxisCode::ABS_HAT0X,
@@ -388,59 +340,31 @@ impl VirtualController {
             .with_absolute_axis(&UinputAbsSetup::new(
                 AbsoluteAxisCode::ABS_HAT0Y,
                 AbsInfo::new(0, HAT_UP, HAT_DOWN, 0, 0, 0),
+            ))?
+            .with_absolute_axis(&UinputAbsSetup::new(
+                AbsoluteAxisCode::ABS_X,
+                AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
+            ))?
+            .with_absolute_axis(&UinputAbsSetup::new(
+                AbsoluteAxisCode::ABS_Y,
+                AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
+            ))?
+            .with_absolute_axis(&UinputAbsSetup::new(
+                AbsoluteAxisCode::ABS_RX,
+                AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
+            ))?
+            .with_absolute_axis(&UinputAbsSetup::new(
+                AbsoluteAxisCode::ABS_RY,
+                AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
+            ))?
+            .with_absolute_axis(&UinputAbsSetup::new(
+                AbsoluteAxisCode::ABS_Z,
+                AbsInfo::new(0, 0, TRIGGER_MAX, 0, 0, 0),
+            ))?
+            .with_absolute_axis(&UinputAbsSetup::new(
+                AbsoluteAxisCode::ABS_RZ,
+                AbsInfo::new(0, 0, TRIGGER_MAX, 0, 0, 0),
             ))?;
-        let controller = match emulation {
-            EmulatedDevice::DualShock4 => controller
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_X,
-                    AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_Y,
-                    AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_Z,
-                    AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_RZ,
-                    AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_RX,
-                    AbsInfo::new(0, 0, TRIGGER_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_RY,
-                    AbsInfo::new(0, 0, TRIGGER_MAX, 0, 0, 0),
-                ))?,
-            _ => controller
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_X,
-                    AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_Y,
-                    AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_RX,
-                    AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_RY,
-                    AbsInfo::new(0, STICK_MIN, STICK_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_Z,
-                    AbsInfo::new(0, 0, TRIGGER_MAX, 0, 0, 0),
-                ))?
-                .with_absolute_axis(&UinputAbsSetup::new(
-                    AbsoluteAxisCode::ABS_RZ,
-                    AbsInfo::new(0, 0, TRIGGER_MAX, 0, 0, 0),
-                ))?,
-        };
         let controller = controller
             // .with_ff(&cont_ff)?
             // .with_ff_effects_max(FORCEFEEDBACK_MAX)
@@ -501,37 +425,93 @@ impl AbstractVirtualController for VirtualController {
         match input {
             ControllerInput::Ignore => {}
 
-            ControllerInput::Up(_) => {
-                let (axis, value) = map_absolute_controller_input(self.emulation, input).unwrap();
-                cevents.push(InputEvent::new(EventType::ABSOLUTE.0, axis.0, value));
+            ControllerInput::Up(pressed) => {
+                let hat = if pressed { HAT_UP } else { HAT_NONE };
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_HAT0Y.0,
+                    hat,
+                ));
                 if let Some((input, pressed)) = map_digital_controller_input(self.emulation, input)
                 {
                     cevents.push(InputEvent::new(EventType::KEY.0, input.0, pressed as i32));
                 }
             }
-            ControllerInput::Down(_) => {
-                let (axis, value) = map_absolute_controller_input(self.emulation, input).unwrap();
-                cevents.push(InputEvent::new(EventType::ABSOLUTE.0, axis.0, value));
+            ControllerInput::Down(pressed) => {
+                let hat = if pressed { HAT_DOWN } else { HAT_NONE };
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_HAT0Y.0,
+                    hat,
+                ));
                 if let Some((input, pressed)) = map_digital_controller_input(self.emulation, input)
                 {
                     cevents.push(InputEvent::new(EventType::KEY.0, input.0, pressed as i32));
                 }
             }
-            ControllerInput::Left(_) => {
-                let (axis, value) = map_absolute_controller_input(self.emulation, input).unwrap();
-                cevents.push(InputEvent::new(EventType::ABSOLUTE.0, axis.0, value));
+            ControllerInput::Left(pressed) => {
+                let hat = if pressed { HAT_LEFT } else { HAT_NONE };
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_HAT0X.0,
+                    hat,
+                ));
                 if let Some((input, pressed)) = map_digital_controller_input(self.emulation, input)
                 {
                     cevents.push(InputEvent::new(EventType::KEY.0, input.0, pressed as i32));
                 }
             }
-            ControllerInput::Right(_) => {
-                let (axis, value) = map_absolute_controller_input(self.emulation, input).unwrap();
-                cevents.push(InputEvent::new(EventType::ABSOLUTE.0, axis.0, value));
+            ControllerInput::Right(pressed) => {
+                let hat = if pressed { HAT_RIGHT } else { HAT_NONE };
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_HAT0X.0,
+                    hat,
+                ));
                 if let Some((input, pressed)) = map_digital_controller_input(self.emulation, input)
                 {
                     cevents.push(InputEvent::new(EventType::KEY.0, input.0, pressed as i32));
                 }
+            }
+
+            ControllerInput::LeftJoyStick(x, y) => {
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_X.0,
+                    map_stick(x),
+                ));
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_Y.0,
+                    map_stick(y.neg()),
+                ));
+            }
+            ControllerInput::RightJoyStick(x, y) => {
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_RX.0,
+                    map_stick(x),
+                ));
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_RY.0,
+                    map_stick(y.neg()),
+                ));
+            }
+
+            ControllerInput::LeftTrigger(force) => {
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_Z.0,
+                    map_trigger(force),
+                ));
+            }
+            ControllerInput::RightTrigger(force) => {
+                cevents.push(InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    AbsoluteAxisCode::ABS_RZ.0,
+                    map_trigger(force),
+                ));
             }
 
             ControllerInput::Wheel(x, y) => {
@@ -583,15 +563,7 @@ impl AbstractVirtualController for VirtualController {
             }
 
             _ => {
-                if let Some((axis, value)) = map_absolute_controller_input(self.emulation, input) {
-                    cevents.push(InputEvent::new(EventType::ABSOLUTE.0, axis.0, value));
-                } else if let Some(((x_axis, x_value), (y_axis, y_value))) =
-                    map_absolute_controller_input_2d(self.emulation, input)
-                {
-                    cevents.push(InputEvent::new(EventType::ABSOLUTE.0, x_axis.0, x_value));
-                    cevents.push(InputEvent::new(EventType::ABSOLUTE.0, y_axis.0, y_value));
-                } else if let Some((input, pressed)) =
-                    map_digital_controller_input(self.emulation, input)
+                if let Some((input, pressed)) = map_digital_controller_input(self.emulation, input)
                 {
                     cevents.push(InputEvent::new(EventType::KEY.0, input.0, pressed as i32));
                 } else if let Some((input, pressed)) = map_digital_mouse_input(input) {
