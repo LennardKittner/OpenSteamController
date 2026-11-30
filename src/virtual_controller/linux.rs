@@ -364,8 +364,7 @@ impl VirtualController {
             .with_absolute_axis(&UinputAbsSetup::new(
                 AbsoluteAxisCode::ABS_RZ,
                 AbsInfo::new(0, 0, TRIGGER_MAX, 0, 0, 0),
-            ))?;
-        let controller = controller
+            ))?
             // .with_ff(&cont_ff)?
             // .with_ff_effects_max(FORCEFEEDBACK_MAX)
             .build()?;
