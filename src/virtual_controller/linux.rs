@@ -557,7 +557,7 @@ impl AbstractVirtualController for VirtualController {
                 mevents.push(InputEvent::new(
                     EventType::RELATIVE.0,
                     RelativeAxisCode::REL_Y.0,
-                    -y,
+                    y.neg(),
                 ));
             }
 
