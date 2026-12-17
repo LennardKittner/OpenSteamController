@@ -404,38 +404,20 @@ fn map_steam_layout(
     };
 
     match input {
-        DeviceOutput::A(p) => {
-            if p {
-                Some(vec![MappedOutput::Device(DeviceCommand::SwitchLayout(
-                    match device_properties.layout {
-                        Layout::Xbox => Layout::Nintendo,
-                        Layout::Nintendo => Layout::Xbox,
-                        Layout::Lizard => device_properties.controller_layout,
-                    },
-                ))])
-            } else {
-                None
-            }
-        }
-        DeviceOutput::B(p) => {
-            if p {
-                Some(vec![MappedOutput::Device(DeviceCommand::SwitchLayout(
-                    match device_properties.layout {
-                        Layout::Lizard => device_properties.controller_layout,
-                        _ => Layout::Lizard,
-                    },
-                ))])
-            } else {
-                None
-            }
-        }
-        DeviceOutput::Y(p) => {
-            if p {
-                Some(vec![MappedOutput::Device(DeviceCommand::TurnOff)])
-            } else {
-                None
-            }
-        }
+        DeviceOutput::A(true) => Some(vec![MappedOutput::Device(DeviceCommand::SwitchLayout(
+            match device_properties.layout {
+                Layout::Xbox => Layout::Nintendo,
+                Layout::Nintendo => Layout::Xbox,
+                Layout::Lizard => device_properties.controller_layout,
+            },
+        ))]),
+        DeviceOutput::B(true) => Some(vec![MappedOutput::Device(DeviceCommand::SwitchLayout(
+            match device_properties.layout {
+                Layout::Lizard => device_properties.controller_layout,
+                _ => Layout::Lizard,
+            },
+        ))]),
+        DeviceOutput::Y(true) => Some(vec![MappedOutput::Device(DeviceCommand::TurnOff)]),
         _ => None,
     }
 }
