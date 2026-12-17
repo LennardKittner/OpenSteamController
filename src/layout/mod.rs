@@ -106,6 +106,12 @@ impl MouseHandler {
     }
 }
 
+impl Default for MouseHandler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct WheelHandler {
     trackpad_prev: Option<(f32, f32, f32)>,
@@ -169,6 +175,12 @@ impl WheelHandler {
     }
 }
 
+impl Default for WheelHandler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum AnalogHatX {
     Left,
@@ -224,7 +236,7 @@ impl AnalogHatHandler {
             }
         }
 
-        if let None = self.prev_x {
+        if self.prev_x.is_none() {
             if x < -max {
                 self.prev_x = Some(AnalogHatX::Left);
             } else if x > max {
@@ -253,7 +265,7 @@ impl AnalogHatHandler {
             }
         }
 
-        if let None = self.prev_y {
+        if self.prev_y.is_none() {
             if y < -max {
                 self.prev_y = Some(AnalogHatY::Down);
             } else if y > max {
@@ -266,6 +278,12 @@ impl AnalogHatHandler {
         }
 
         result
+    }
+}
+
+impl Default for AnalogHatHandler {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -354,6 +372,12 @@ impl LayoutState {
                 self.buttons_prev.set(DeviceButton::RightTrackpadTouch, p)
             }
         }
+    }
+}
+
+impl Default for LayoutState {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

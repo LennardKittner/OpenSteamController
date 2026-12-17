@@ -310,7 +310,7 @@ fn main() {
         .get_matches();
 
     VERBOSE.set(matches.get_flag("verbose")).unwrap();
-    let emulated_device = matches.get_one("emulate").map(|e| *e).unwrap_or_default();
+    let emulated_device = matches.get_one("emulate").copied().unwrap_or_default();
     let monochrome_icons = matches.get_flag("monochrome_icons");
 
     let (tx, rx) = mpsc::channel();

@@ -34,7 +34,7 @@ impl FromStr for EmulatedDevice {
             "dse" => Ok(Self::DualSenseEdge),
             "dualsenseedge" => Ok(Self::DualSenseEdge),
 
-            _ => return Err("Unknown device name, expected 'x360', 'xbox360', 'xbe', 'xboxelite', 'ds4', 'dualshock4', 'dse', or 'dualsenseedge'"),
+            _ => Err("Unknown device name, expected 'x360', 'xbox360', 'xbe', 'xboxelite', 'ds4', 'dualshock4', 'dse', or 'dualsenseedge'"),
         }
     }
 }

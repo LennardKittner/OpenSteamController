@@ -59,18 +59,22 @@ impl ControllerLayout for LizardLayout {
                         },
                     )
                 } else {
-                    state.wheel.joystick((x, y)).map_or_else(
-                        || vec![],
-                        |(x, y)| vec![MappedOutput::Controller(ControllerInput::SmoothWheel(x, y))],
-                    )
+                    state
+                        .wheel
+                        .joystick((x, y))
+                        .map_or_else(Vec::new, |(x, y)| {
+                            vec![MappedOutput::Controller(ControllerInput::SmoothWheel(x, y))]
+                        })
                 }
             }
             DeviceOutput::LeftJoyStickTouch(_) => vec![],
 
-            DeviceOutput::RightJoyStick(x, y) => state.mouse.joystick((x, y)).map_or_else(
-                || vec![],
-                |(x, y)| vec![MappedOutput::Controller(ControllerInput::Mouse(x, y))],
-            ),
+            DeviceOutput::RightJoyStick(x, y) => state
+                .mouse
+                .joystick((x, y))
+                .map_or_else(Vec::new, |(x, y)| {
+                    vec![MappedOutput::Controller(ControllerInput::Mouse(x, y))]
+                }),
             DeviceOutput::RightJoyStickTouch(_) => vec![],
 
             DeviceOutput::L1(p) => vec![MappedOutput::Controller(ControllerInput::CtrlKey(p))],
@@ -91,38 +95,14 @@ impl ControllerLayout for LizardLayout {
             DeviceOutput::RightTrigger(_) => vec![],
             DeviceOutput::RightGripTouch(_) => vec![],
 
-            DeviceOutput::LeftTrackpad(x, y, z) => {
-                state.wheel.notched_trackpad((x, y, z)).map_or_else(
-                    || vec![],
-                    |(x, y, h)| {
-                        let mut result =
-                            vec![MappedOutput::Controller(ControllerInput::Wheel(x, y))];
-                        if h {
-                            result.push(MappedOutput::Device(DeviceCommand::Haptic(HapticEvent {
-                                pad: HapticSide::Left,
-                                duration: 0x000A,
-                                interval: 0x0000,
-                                count: 0x0001,
-                                gain: 0xff,
-                            })));
-                        }
-                        result
-                    },
-                )
-            }
-            DeviceOutput::LeftTrackpadClick(_) => vec![],
-            DeviceOutput::LeftTrackpadTouch(_) => {
-                state.wheel.reset_trackpad();
-                vec![]
-            }
-
-            DeviceOutput::RightTrackpad(x, y, z) => state.mouse.trackpad((x, y, z)).map_or_else(
-                || vec![],
-                |(x, y, h)| {
-                    let mut result = vec![MappedOutput::Controller(ControllerInput::Mouse(x, y))];
+            DeviceOutput::LeftTrackpad(x, y, z) => state
+                .wheel
+                .notched_trackpad((x, y, z))
+                .map_or_else(Vec::new, |(x, y, h)| {
+                    let mut result = vec![MappedOutput::Controller(ControllerInput::Wheel(x, y))];
                     if h {
                         result.push(MappedOutput::Device(DeviceCommand::Haptic(HapticEvent {
-                            pad: HapticSide::Right,
+                            pad: HapticSide::Left,
                             duration: 0x000A,
                             interval: 0x0000,
                             count: 0x0001,
@@ -130,8 +110,32 @@ impl ControllerLayout for LizardLayout {
                         })));
                     }
                     result
-                },
-            ),
+                }),
+            DeviceOutput::LeftTrackpadClick(_) => vec![],
+            DeviceOutput::LeftTrackpadTouch(_) => {
+                state.wheel.reset_trackpad();
+                vec![]
+            }
+
+            DeviceOutput::RightTrackpad(x, y, z) => {
+                state
+                    .mouse
+                    .trackpad((x, y, z))
+                    .map_or_else(Vec::new, |(x, y, h)| {
+                        let mut result =
+                            vec![MappedOutput::Controller(ControllerInput::Mouse(x, y))];
+                        if h {
+                            result.push(MappedOutput::Device(DeviceCommand::Haptic(HapticEvent {
+                                pad: HapticSide::Right,
+                                duration: 0x000A,
+                                interval: 0x0000,
+                                count: 0x0001,
+                                gain: 0xff,
+                            })));
+                        }
+                        result
+                    })
+            }
             DeviceOutput::RightTrackpadClick(p) => {
                 state.mouse.reset_trackpad();
                 vec![
