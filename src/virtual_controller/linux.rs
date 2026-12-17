@@ -128,9 +128,9 @@ const HAT_RIGHT: i32 = 1;
 const HAT_UP: i32 = -1;
 const HAT_DOWN: i32 = 1;
 
-/// map generic controller input the the uinput specific events
-/// returns the controller input event and a bool specifying whether the input is pressed or
-/// released
+/// Map generic controller input to the uinput specific events.
+/// Returns the controller input event and a bool specifying whether the input is pressed or
+/// released.
 fn map_digital_controller_input(
     device: EmulatedDevice,
     input: ControllerInput,
