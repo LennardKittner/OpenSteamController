@@ -2,6 +2,8 @@ mod lizard;
 mod nintendo;
 mod xbox;
 
+use std::ops::Neg;
+
 use crate::devices::{DeviceButton, DeviceCommand, DeviceOutput, DeviceProperties};
 use crate::virtual_controller::ControllerInput;
 use lizard::LizardLayout;
@@ -193,6 +195,26 @@ pub enum AnalogHatY {
     Down,
 }
 
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum AnalogHat4 {
+    Up(bool),
+    Down(bool),
+    Left(bool),
+    Right(bool),
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum AnalogHat8 {
+    Up(bool),
+    Down(bool),
+    Left(bool),
+    Right(bool),
+    UpLeft(bool),
+    UpRight(bool),
+    DownLeft(bool),
+    DownRight(bool),
+}
+
 #[derive(Debug, Clone)]
 pub struct AnalogHatHandler {
     prev_x: Option<AnalogHatX>,
@@ -207,73 +229,287 @@ impl AnalogHatHandler {
         }
     }
 
-    pub fn way4<O, X: Fn(AnalogHatX, bool) -> O, Y: Fn(AnalogHatY, bool) -> O>(
+    /// Overlapping 4-way hat:
+    /// Up, Up+Right, Right, Down+Right, Down, Down+Left, Left, Up+Left
+    pub fn hat4<O, F: Fn(AnalogHat4) -> O>(
         &mut self,
         (x, y): (f32, f32),
         debounce_threshold: f32,
-        func_x: X,
-        func_y: Y,
+        func: F,
     ) -> Vec<O> {
         let min = 0.5 - debounce_threshold;
         let max = 0.5 + debounce_threshold;
+
+        let up_enter = y > max;
+        let up_leave = y < min;
+        let down_enter = y.neg() > max;
+        let down_leave = y.neg() < min;
+        let left_enter = x.neg() > max;
+        let left_leave = x.neg() < min;
+        let right_enter = x > max;
+        let right_leave = x < min;
 
         let mut result = vec![];
 
         if let Some(prev_x) = self.prev_x {
             match prev_x {
                 AnalogHatX::Left => {
-                    if x > -min {
-                        result.push(func_x(prev_x, false));
+                    if left_leave {
+                        result.push(func(AnalogHat4::Left(false)));
                         self.prev_x = None;
                     }
                 }
                 AnalogHatX::Right => {
-                    if x < min {
-                        result.push(func_x(prev_x, false));
+                    if right_leave {
+                        result.push(func(AnalogHat4::Right(false)));
                         self.prev_x = None;
+                    }
+                }
+            }
+        }
+
+        if let Some(prev_y) = self.prev_y {
+            match prev_y {
+                AnalogHatY::Up => {
+                    if up_leave {
+                        result.push(func(AnalogHat4::Up(false)));
+                        self.prev_y = None;
+                    }
+                }
+                AnalogHatY::Down => {
+                    if down_leave {
+                        result.push(func(AnalogHat4::Down(false)));
+                        self.prev_y = None;
                     }
                 }
             }
         }
 
         if self.prev_x.is_none() {
-            if x < -max {
+            if left_enter {
                 self.prev_x = Some(AnalogHatX::Left);
-            } else if x > max {
+                result.push(func(AnalogHat4::Left(true)));
+            } else if right_enter {
                 self.prev_x = Some(AnalogHatX::Right);
+                result.push(func(AnalogHat4::Right(true)));
             }
+        }
 
-            if let Some(prev_x) = self.prev_x {
-                result.push(func_x(prev_x, true));
+        if self.prev_y.is_none() {
+            if up_enter {
+                self.prev_y = Some(AnalogHatY::Up);
+                result.push(func(AnalogHat4::Up(true)));
+            } else if down_enter {
+                self.prev_y = Some(AnalogHatY::Down);
+                result.push(func(AnalogHat4::Down(true)));
+            }
+        }
+
+        result
+    }
+
+    /// Exclusive 4-way hat:
+    /// Up, Right, Down, Left
+    pub fn hat4_exclusive<O, F: Fn(AnalogHat4) -> O>(
+        &mut self,
+        (x, y): (f32, f32),
+        debounce_threshold: f32,
+        func: F,
+    ) -> Vec<O> {
+        let min = 0.5 - debounce_threshold;
+        let max = 0.5 + debounce_threshold;
+
+        let up_enter = (y > max) && (y - debounce_threshold) > x.abs();
+        let up_leave = (y < min) || (y + debounce_threshold) < x.abs();
+        let down_enter = (y.neg() > max) && (y.neg() - debounce_threshold) > x.abs();
+        let down_leave = (y.neg() < min) || (y.neg() + debounce_threshold) < x.abs();
+        let left_enter = (x.neg() > max) && (x.neg() - debounce_threshold) > y.abs();
+        let left_leave = (x.neg() < min) || (x.neg() + debounce_threshold) < y.abs();
+        let right_enter = (x > max) && (x - debounce_threshold) > y.abs();
+        let right_leave = (x < min) || (x + debounce_threshold) < y.abs();
+
+        let mut result = vec![];
+
+        if let Some(prev_x) = self.prev_x {
+            match prev_x {
+                AnalogHatX::Left => {
+                    if left_leave {
+                        result.push(func(AnalogHat4::Left(false)));
+                        self.prev_x = None;
+                    }
+                }
+                AnalogHatX::Right => {
+                    if right_leave {
+                        result.push(func(AnalogHat4::Right(false)));
+                        self.prev_x = None;
+                    }
+                }
             }
         }
 
         if let Some(prev_y) = self.prev_y {
             match prev_y {
-                AnalogHatY::Down => {
-                    if y > -min {
-                        result.push(func_y(prev_y, false));
+                AnalogHatY::Up => {
+                    if up_leave {
+                        result.push(func(AnalogHat4::Up(false)));
                         self.prev_y = None;
                     }
                 }
-                AnalogHatY::Up => {
-                    if y < min {
-                        result.push(func_y(prev_y, false));
+                AnalogHatY::Down => {
+                    if down_leave {
+                        result.push(func(AnalogHat4::Down(false)));
                         self.prev_y = None;
                     }
                 }
             }
         }
 
+        if self.prev_x.is_none() {
+            if left_enter {
+                self.prev_x = Some(AnalogHatX::Left);
+                result.push(func(AnalogHat4::Left(true)));
+            } else if right_enter {
+                self.prev_x = Some(AnalogHatX::Right);
+                result.push(func(AnalogHat4::Right(true)));
+            }
+        }
+
         if self.prev_y.is_none() {
-            if y < -max {
-                self.prev_y = Some(AnalogHatY::Down);
-            } else if y > max {
+            if up_enter {
                 self.prev_y = Some(AnalogHatY::Up);
+                result.push(func(AnalogHat4::Up(true)));
+            } else if down_enter {
+                self.prev_y = Some(AnalogHatY::Down);
+                result.push(func(AnalogHat4::Down(true)));
+            }
+        }
+
+        result
+    }
+
+    /// 8-way hat:
+    /// Up, UpRight, Right, DownRight, Down, DownLeft, Left, UpLeft
+    pub fn hat8<O, F: Fn(AnalogHat8) -> O>(
+        &mut self,
+        (x, y): (f32, f32),
+        debounce_threshold: f32,
+        func: F,
+    ) -> Vec<O> {
+        let min = 0.5 - debounce_threshold;
+        let max = 0.5 + debounce_threshold;
+
+        let up_enter = y > max;
+        let up_leave = y < min;
+        let down_enter = y.neg() > max;
+        let down_leave = y.neg() < min;
+        let left_enter = x.neg() > max;
+        let left_leave = x.neg() < min;
+        let right_enter = x > max;
+        let right_leave = x < min;
+
+        let prev = (self.prev_x, self.prev_y);
+
+        let mut press_x: Option<AnalogHatX> = None;
+        let mut press_y: Option<AnalogHatY> = None;
+
+        if let Some(prev_x) = self.prev_x {
+            match prev_x {
+                AnalogHatX::Left => {
+                    if left_leave {
+                        self.prev_x = None;
+                    } else {
+                        press_x = Some(prev_x);
+                    }
+                }
+                AnalogHatX::Right => {
+                    if right_leave {
+                        self.prev_x = None;
+                    } else {
+                        press_x = Some(prev_x);
+                    }
+                }
+            }
+        }
+
+        if let Some(prev_y) = self.prev_y {
+            match prev_y {
+                AnalogHatY::Up => {
+                    if up_leave {
+                        self.prev_y = None;
+                    } else {
+                        press_y = Some(prev_y);
+                    }
+                }
+                AnalogHatY::Down => {
+                    if down_leave {
+                        self.prev_y = None;
+                    } else {
+                        press_y = Some(prev_y);
+                    }
+                }
+            }
+        }
+
+        if self.prev_x.is_none() {
+            if left_enter {
+                press_x = Some(AnalogHatX::Left);
+            } else if right_enter {
+                press_x = Some(AnalogHatX::Right);
+            }
+        }
+
+        if self.prev_y.is_none() {
+            if up_enter {
+                press_y = Some(AnalogHatY::Up);
+            } else if down_enter {
+                press_y = Some(AnalogHatY::Down);
+            }
+        }
+
+        self.prev_x = press_x;
+        self.prev_y = press_y;
+
+        let mut result = vec![];
+
+        if prev != (press_x, press_y) {
+            match prev {
+                (None, Some(AnalogHatY::Up)) => result.push(func(AnalogHat8::Up(false))),
+                (None, Some(AnalogHatY::Down)) => result.push(func(AnalogHat8::Down(false))),
+                (Some(AnalogHatX::Left), None) => result.push(func(AnalogHat8::Left(false))),
+                (Some(AnalogHatX::Right), None) => result.push(func(AnalogHat8::Right(false))),
+                (Some(AnalogHatX::Left), Some(AnalogHatY::Up)) => {
+                    result.push(func(AnalogHat8::UpLeft(false)))
+                }
+                (Some(AnalogHatX::Right), Some(AnalogHatY::Up)) => {
+                    result.push(func(AnalogHat8::UpRight(false)))
+                }
+                (Some(AnalogHatX::Left), Some(AnalogHatY::Down)) => {
+                    result.push(func(AnalogHat8::DownLeft(false)))
+                }
+                (Some(AnalogHatX::Right), Some(AnalogHatY::Down)) => {
+                    result.push(func(AnalogHat8::DownRight(false)))
+                }
+                (None, None) => {}
             }
 
-            if let Some(prev_y) = self.prev_y {
-                result.push(func_y(prev_y, true));
+            match (press_x, press_y) {
+                (None, Some(AnalogHatY::Up)) => result.push(func(AnalogHat8::Up(true))),
+                (None, Some(AnalogHatY::Down)) => result.push(func(AnalogHat8::Down(true))),
+                (Some(AnalogHatX::Left), None) => result.push(func(AnalogHat8::Left(true))),
+                (Some(AnalogHatX::Right), None) => result.push(func(AnalogHat8::Right(true))),
+                (Some(AnalogHatX::Left), Some(AnalogHatY::Up)) => {
+                    result.push(func(AnalogHat8::UpLeft(true)))
+                }
+                (Some(AnalogHatX::Right), Some(AnalogHatY::Up)) => {
+                    result.push(func(AnalogHat8::UpRight(true)))
+                }
+                (Some(AnalogHatX::Left), Some(AnalogHatY::Down)) => {
+                    result.push(func(AnalogHat8::DownLeft(true)))
+                }
+                (Some(AnalogHatX::Right), Some(AnalogHatY::Down)) => {
+                    result.push(func(AnalogHat8::DownRight(true)))
+                }
+                (None, None) => {}
             }
         }
 

@@ -1,7 +1,7 @@
 use crate::devices::{
     DeviceButton, DeviceCommand, DeviceOutput, DeviceProperties, HapticEvent, HapticSide,
 };
-use crate::layout::{AnalogHatX, AnalogHatY, ControllerLayout, LayoutState, MappedOutput};
+use crate::layout::{AnalogHat4, ControllerLayout, LayoutState, MappedOutput};
 use crate::virtual_controller::ControllerInput;
 
 pub struct LizardLayout {}
@@ -38,26 +38,18 @@ impl ControllerLayout for LizardLayout {
 
             DeviceOutput::LeftJoyStick(x, y) => {
                 if state.buttons_prev.contains(DeviceButton::Steam) {
-                    state.left_joy_hat.way4(
-                        (x, y),
-                        0.05,
-                        |x, p| match x {
-                            AnalogHatX::Left => {
-                                MappedOutput::Controller(ControllerInput::MediaPrev(p))
-                            }
-                            AnalogHatX::Right => {
-                                MappedOutput::Controller(ControllerInput::MediaNext(p))
-                            }
-                        },
-                        |y, p| match y {
-                            AnalogHatY::Up => {
-                                MappedOutput::Controller(ControllerInput::VolumeUp(p))
-                            }
-                            AnalogHatY::Down => {
-                                MappedOutput::Controller(ControllerInput::VolumeDown(p))
-                            }
-                        },
-                    )
+                    state.left_joy_hat.hat4((x, y), 0.05, |x| match x {
+                        AnalogHat4::Left(p) => {
+                            MappedOutput::Controller(ControllerInput::MediaPrev(p))
+                        }
+                        AnalogHat4::Right(p) => {
+                            MappedOutput::Controller(ControllerInput::MediaNext(p))
+                        }
+                        AnalogHat4::Up(p) => MappedOutput::Controller(ControllerInput::VolumeUp(p)),
+                        AnalogHat4::Down(p) => {
+                            MappedOutput::Controller(ControllerInput::VolumeDown(p))
+                        }
+                    })
                 } else {
                     state
                         .wheel
