@@ -244,7 +244,7 @@ fn map_digital_controller_input(
     })
 }
 
-fn map_digital_mouse_input(input: ControllerInput) -> Option<(KeyCode, bool)> {
+fn map_non_controller_input(input: ControllerInput) -> Option<(KeyCode, bool)> {
     Some(match input {
         ControllerInput::LeftMouse(pressed) => (KeyCode::BTN_LEFT, pressed),
         ControllerInput::MiddleMouse(pressed) => (KeyCode::BTN_MIDDLE, pressed),
@@ -369,33 +369,33 @@ impl VirtualController {
             // .with_ff_effects_max(FORCEFEEDBACK_MAX)
             .build()?;
 
-        let mut mouse_keys = AttributeSet::<KeyCode>::new();
-        mouse_keys.insert(KeyCode::BTN_LEFT);
-        mouse_keys.insert(KeyCode::BTN_MIDDLE);
-        mouse_keys.insert(KeyCode::BTN_RIGHT);
-        mouse_keys.insert(KeyCode::KEY_BACK);
-        mouse_keys.insert(KeyCode::KEY_FORWARD);
+        let mut non_controller_keys = AttributeSet::<KeyCode>::new();
+        non_controller_keys.insert(KeyCode::BTN_LEFT);
+        non_controller_keys.insert(KeyCode::BTN_MIDDLE);
+        non_controller_keys.insert(KeyCode::BTN_RIGHT);
+        non_controller_keys.insert(KeyCode::KEY_BACK);
+        non_controller_keys.insert(KeyCode::KEY_FORWARD);
 
-        mouse_keys.insert(KeyCode::KEY_LEFTCTRL);
-        mouse_keys.insert(KeyCode::KEY_LEFTSHIFT);
-        mouse_keys.insert(KeyCode::KEY_LEFTALT);
-        mouse_keys.insert(KeyCode::KEY_LEFTMETA);
+        non_controller_keys.insert(KeyCode::KEY_LEFTCTRL);
+        non_controller_keys.insert(KeyCode::KEY_LEFTSHIFT);
+        non_controller_keys.insert(KeyCode::KEY_LEFTALT);
+        non_controller_keys.insert(KeyCode::KEY_LEFTMETA);
 
-        mouse_keys.insert(KeyCode::KEY_ENTER);
-        mouse_keys.insert(KeyCode::KEY_BACKSPACE);
-        mouse_keys.insert(KeyCode::KEY_ESC);
-        mouse_keys.insert(KeyCode::KEY_TAB);
+        non_controller_keys.insert(KeyCode::KEY_ENTER);
+        non_controller_keys.insert(KeyCode::KEY_BACKSPACE);
+        non_controller_keys.insert(KeyCode::KEY_ESC);
+        non_controller_keys.insert(KeyCode::KEY_TAB);
 
-        mouse_keys.insert(KeyCode::KEY_UP);
-        mouse_keys.insert(KeyCode::KEY_DOWN);
-        mouse_keys.insert(KeyCode::KEY_LEFT);
-        mouse_keys.insert(KeyCode::KEY_RIGHT);
+        non_controller_keys.insert(KeyCode::KEY_UP);
+        non_controller_keys.insert(KeyCode::KEY_DOWN);
+        non_controller_keys.insert(KeyCode::KEY_LEFT);
+        non_controller_keys.insert(KeyCode::KEY_RIGHT);
 
-        mouse_keys.insert(KeyCode::KEY_VOLUMEUP);
-        mouse_keys.insert(KeyCode::KEY_VOLUMEDOWN);
-        mouse_keys.insert(KeyCode::KEY_NEXTSONG);
-        mouse_keys.insert(KeyCode::KEY_PREVIOUSSONG);
-        mouse_keys.insert(KeyCode::KEY_PLAYPAUSE);
+        non_controller_keys.insert(KeyCode::KEY_VOLUMEUP);
+        non_controller_keys.insert(KeyCode::KEY_VOLUMEDOWN);
+        non_controller_keys.insert(KeyCode::KEY_NEXTSONG);
+        non_controller_keys.insert(KeyCode::KEY_PREVIOUSSONG);
+        non_controller_keys.insert(KeyCode::KEY_PLAYPAUSE);
         let mut mouse_axes = AttributeSet::<RelativeAxisCode>::new();
         mouse_axes.insert(RelativeAxisCode::REL_X);
         mouse_axes.insert(RelativeAxisCode::REL_Y);
@@ -403,7 +403,7 @@ impl VirtualController {
         mouse_axes.insert(RelativeAxisCode::REL_WHEEL_HI_RES);
         let mouse = VirtualDevice::builder()?
             .name(MOUSE_NAME)
-            .with_keys(&mouse_keys)?
+            .with_keys(&non_controller_keys)?
             .with_relative_axes(&mouse_axes)?
             .build()?;
 
@@ -565,7 +565,7 @@ impl AbstractVirtualController for VirtualController {
                 if let Some((input, pressed)) = map_digital_controller_input(self.emulation, input)
                 {
                     cevents.push(InputEvent::new(EventType::KEY.0, input.0, pressed as i32));
-                } else if let Some((input, pressed)) = map_digital_mouse_input(input) {
+                } else if let Some((input, pressed)) = map_non_controller_input(input) {
                     mevents.push(InputEvent::new(EventType::KEY.0, input.0, pressed as i32));
                 } else {
                     debug_println!("Ignoring input {input:?}");
