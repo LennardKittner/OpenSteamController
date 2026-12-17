@@ -83,7 +83,7 @@ pub enum ControllerInput {
     RightGrip2(bool),
 
     // Mouse
-    /// Interger line scroll
+    /// Integer line scroll
     Wheel(i32, i32),
     /// Fractional line scroll
     SmoothWheel(f32, f32),
