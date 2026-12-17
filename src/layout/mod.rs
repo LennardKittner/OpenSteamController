@@ -15,7 +15,7 @@ const TRACKPAD_MOUSE_SPEED: f32 = 256.0;
 /// Mouse movement threshold to trigger trackpad haptics
 const TRACKPAD_MOUSE_FEEDBACK_MAX: f32 = TRACKPAD_MOUSE_SPEED / 4.0;
 /// Trackpad as wheel speed multiplier
-const TRACKPAD_WHEEL_SPEED: f32 = 32.0;
+const TRACKPAD_WHEEL_SPEED: f32 = 16.0;
 /// Joystick as mouse speed multiplier
 const STICK_MOUSE_SPEED: f32 = 8.0;
 /// Joystick as mouse deadzone
