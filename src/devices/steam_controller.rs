@@ -3,8 +3,7 @@ use std::ops::Range;
 use crate::{
     debug_println,
     devices::{
-        ChargingStatus, Device, DeviceEvent, DeviceOutput, DeviceState, HapticEvent, HapticSide,
-        RumbleEvent,
+        ChargingStatus, Device, DeviceEvent, DeviceOutput, DeviceState, HapticEvent, RumbleEvent,
     },
 };
 use bitflags::{bitflags, bitflags_match};
@@ -370,13 +369,14 @@ impl Device for SteamController {
     }
 
     fn set_haptic(&mut self, event: HapticEvent) -> Result<(), super::DeviceError> {
+        let (side, event) = match event {
+            HapticEvent::Left(values) => (1u8, values),
+            HapticEvent::Right(values) => (0u8, values),
+            HapticEvent::Both(values) => (2u8, values),
+        };
         let buffer = vec![
             0x81u8,
-            match event.pad {
-                HapticSide::Left => 1u8,
-                HapticSide::Right => 0u8,
-                HapticSide::Both => 2u8,
-            },
+            side,
             event.duration as u8,
             (event.duration >> 8) as u8,
             event.interval as u8,

@@ -659,19 +659,18 @@ pub struct RumbleEvent {
 }
 
 #[derive(Debug, Copy, Clone)]
-pub enum HapticSide {
-    Left,
-    Right,
-    Both,
-}
-
-#[derive(Debug, Copy, Clone)]
-pub struct HapticEvent {
-    pub pad: HapticSide,
+pub struct HapticValues {
     pub duration: u16,
     pub interval: u16,
     pub count: u16,
     pub gain: u8,
+}
+
+#[derive(Debug, Copy, Clone)]
+pub enum HapticEvent {
+    Left(HapticValues),
+    Right(HapticValues),
+    Both(HapticValues),
 }
 
 #[derive(Debug, Copy, Clone)]

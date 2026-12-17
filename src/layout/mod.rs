@@ -4,7 +4,7 @@ mod xbox;
 
 use std::ops::Neg;
 
-use crate::devices::{DeviceButton, DeviceCommand, DeviceOutput, DeviceProperties};
+use crate::devices::{DeviceButton, DeviceCommand, DeviceOutput, DeviceProperties, HapticValues};
 use crate::virtual_controller::ControllerInput;
 use lizard::LizardLayout;
 use nintendo::NintendoLayout;
@@ -24,6 +24,27 @@ const STICK_MOUSE_DEADZONE: f32 = 0.025;
 const STICK_WHEEL_SPEED: f32 = 0.5;
 /// Joystick as wheel deadzone
 const STICK_WHEEL_DEADZONE: f32 = STICK_MOUSE_DEADZONE;
+/// Haptic event for mouse move
+const HAPTIC_MOUSE: HapticValues = HapticValues {
+    duration: 0x0100,
+    interval: 0x0001,
+    count: 0x0002,
+    gain: 0x00,
+};
+/// Haptic event for mouse click
+const HAPTIC_CLICK: HapticValues = HapticValues {
+    duration: 0x0100,
+    interval: 0x0200,
+    count: 0x0002,
+    gain: 0x00,
+};
+/// Haptic event for wheel move
+const HAPTIC_WHEEL: HapticValues = HapticValues {
+    duration: 0x0100,
+    interval: 0x0100,
+    count: 0x0002,
+    gain: 0x00,
+};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 /// Events for or from the device

@@ -1,5 +1,7 @@
-use crate::devices::{DeviceCommand, DeviceOutput, DeviceProperties, HapticEvent, HapticSide};
-use crate::layout::{ControllerLayout, Layout, LayoutState, MappedOutput};
+use crate::devices::{DeviceCommand, DeviceOutput, DeviceProperties, HapticEvent};
+use crate::layout::{
+    ControllerLayout, Layout, LayoutState, MappedOutput, HAPTIC_CLICK, HAPTIC_MOUSE, HAPTIC_WHEEL,
+};
 use crate::virtual_controller::ControllerInput;
 
 pub struct NintendoLayout {}
@@ -76,13 +78,9 @@ impl ControllerLayout for NintendoLayout {
                 .map_or_else(Vec::new, |(x, y, h)| {
                     let mut result = vec![MappedOutput::Controller(ControllerInput::Wheel(x, y))];
                     if h {
-                        result.push(MappedOutput::Device(DeviceCommand::Haptic(HapticEvent {
-                            pad: HapticSide::Left,
-                            duration: 0x000A,
-                            interval: 0x0000,
-                            count: 0x0001,
-                            gain: 0xff,
-                        })));
+                        result.push(MappedOutput::Device(DeviceCommand::Haptic(
+                            HapticEvent::Left(HAPTIC_WHEEL),
+                        )));
                     }
                     result
                 }),
@@ -100,13 +98,9 @@ impl ControllerLayout for NintendoLayout {
                         let mut result =
                             vec![MappedOutput::Controller(ControllerInput::Mouse(x, y))];
                         if h {
-                            result.push(MappedOutput::Device(DeviceCommand::Haptic(HapticEvent {
-                                pad: HapticSide::Right,
-                                duration: 0x000A,
-                                interval: 0x0000,
-                                count: 0x0001,
-                                gain: 0xff,
-                            })));
+                            result.push(MappedOutput::Device(DeviceCommand::Haptic(
+                                HapticEvent::Right(HAPTIC_MOUSE),
+                            )));
                         }
                         result
                     })
@@ -115,13 +109,7 @@ impl ControllerLayout for NintendoLayout {
                 state.mouse.reset_trackpad();
                 vec![
                     MappedOutput::Controller(ControllerInput::LeftMouse(p)),
-                    MappedOutput::Device(DeviceCommand::Haptic(HapticEvent {
-                        pad: HapticSide::Right,
-                        duration: 0x000A,
-                        interval: 0x0000,
-                        count: 0x0001,
-                        gain: 0xff,
-                    })),
+                    MappedOutput::Device(DeviceCommand::Haptic(HapticEvent::Right(HAPTIC_CLICK))),
                 ]
             }
             DeviceOutput::RightTrackpadTouch(_) => {
