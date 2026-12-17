@@ -4,7 +4,9 @@ mod xbox;
 
 use std::ops::Neg;
 
-use crate::devices::{DeviceButton, DeviceCommand, DeviceOutput, DeviceProperties, HapticValues};
+use crate::devices::{
+    DeviceButton, DeviceCommand, DeviceOutput, DeviceProperties, HapticEvent, HapticValues,
+};
 use crate::virtual_controller::ControllerInput;
 use lizard::LizardLayout;
 use nintendo::NintendoLayout;
@@ -101,6 +103,18 @@ impl MouseHandler {
         })
     }
 
+    pub fn trackpad_events(&mut self, xyz: (f32, f32, f32)) -> Vec<MappedOutput> {
+        self.trackpad(xyz).map_or_else(Vec::new, |(x, y, h)| {
+            let mut result = vec![MappedOutput::Controller(ControllerInput::Mouse(x, y))];
+            if h {
+                result.push(MappedOutput::Device(DeviceCommand::Haptic(
+                    HapticEvent::Right(HAPTIC_MOUSE),
+                )));
+            }
+            result
+        })
+    }
+
     pub fn reset_trackpad(&mut self) {
         self.trackpad_prev = None;
         self.error = (0.0, 0.0);
@@ -126,6 +140,12 @@ impl MouseHandler {
         self.error.1 = y - (y_out as f32);
 
         Some((x_out, y_out))
+    }
+
+    pub fn joystick_events(&mut self, xy: (f32, f32)) -> Vec<MappedOutput> {
+        self.joystick(xy).map_or_else(Vec::new, |(x, y)| {
+            vec![MappedOutput::Controller(ControllerInput::Mouse(x, y))]
+        })
     }
 }
 
@@ -160,6 +180,12 @@ impl WheelHandler {
         })
     }
 
+    pub fn smooth_trackpad_events(&mut self, xyz: (f32, f32, f32)) -> Vec<MappedOutput> {
+        self.smooth_trackpad(xyz).map_or_else(Vec::new, |(x, y)| {
+            vec![MappedOutput::Controller(ControllerInput::SmoothWheel(x, y))]
+        })
+    }
+
     pub fn notched_trackpad(&mut self, (x, y, z): (f32, f32, f32)) -> Option<(i32, i32, bool)> {
         let prev = self.trackpad_prev;
         self.trackpad_prev = Some((x, y, z));
@@ -179,6 +205,19 @@ impl WheelHandler {
         })
     }
 
+    pub fn notched_trackpad_events(&mut self, xyz: (f32, f32, f32)) -> Vec<MappedOutput> {
+        self.notched_trackpad(xyz)
+            .map_or_else(Vec::new, |(x, y, h)| {
+                let mut result = vec![MappedOutput::Controller(ControllerInput::Wheel(x, y))];
+                if h {
+                    result.push(MappedOutput::Device(DeviceCommand::Haptic(
+                        HapticEvent::Left(HAPTIC_WHEEL),
+                    )));
+                }
+                result
+            })
+    }
+
     pub fn reset_trackpad(&mut self) {
         self.trackpad_prev = None;
         self.error = (0.0, 0.0);
@@ -195,6 +234,12 @@ impl WheelHandler {
         let y = y2 * y * STICK_WHEEL_SPEED;
 
         Some((x, y))
+    }
+
+    pub fn joystick_events(&self, xy: (f32, f32)) -> Vec<MappedOutput> {
+        self.joystick(xy).map_or_else(Vec::new, |(x, y)| {
+            vec![MappedOutput::Controller(ControllerInput::SmoothWheel(x, y))]
+        })
     }
 }
 

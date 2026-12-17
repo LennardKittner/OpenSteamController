@@ -1,7 +1,5 @@
 use crate::devices::{DeviceCommand, DeviceOutput, DeviceProperties, HapticEvent};
-use crate::layout::{
-    ControllerLayout, Layout, LayoutState, MappedOutput, HAPTIC_CLICK, HAPTIC_MOUSE, HAPTIC_WHEEL,
-};
+use crate::layout::{ControllerLayout, Layout, LayoutState, MappedOutput, HAPTIC_CLICK};
 use crate::virtual_controller::ControllerInput;
 
 pub struct NintendoLayout {}
@@ -72,39 +70,14 @@ impl ControllerLayout for NintendoLayout {
             }
             DeviceOutput::RightGripTouch(_) => vec![],
 
-            DeviceOutput::LeftTrackpad(x, y, z) => state
-                .wheel
-                .notched_trackpad((x, y, z))
-                .map_or_else(Vec::new, |(x, y, h)| {
-                    let mut result = vec![MappedOutput::Controller(ControllerInput::Wheel(x, y))];
-                    if h {
-                        result.push(MappedOutput::Device(DeviceCommand::Haptic(
-                            HapticEvent::Left(HAPTIC_WHEEL),
-                        )));
-                    }
-                    result
-                }),
+            DeviceOutput::LeftTrackpad(x, y, z) => state.wheel.notched_trackpad_events((x, y, z)),
             DeviceOutput::LeftTrackpadClick(_) => vec![],
             DeviceOutput::LeftTrackpadTouch(_) => {
                 state.wheel.reset_trackpad();
                 vec![]
             }
 
-            DeviceOutput::RightTrackpad(x, y, z) => {
-                state
-                    .mouse
-                    .trackpad((x, y, z))
-                    .map_or_else(Vec::new, |(x, y, h)| {
-                        let mut result =
-                            vec![MappedOutput::Controller(ControllerInput::Mouse(x, y))];
-                        if h {
-                            result.push(MappedOutput::Device(DeviceCommand::Haptic(
-                                HapticEvent::Right(HAPTIC_MOUSE),
-                            )));
-                        }
-                        result
-                    })
-            }
+            DeviceOutput::RightTrackpad(x, y, z) => state.mouse.trackpad_events((x, y, z)),
             DeviceOutput::RightTrackpadClick(p) => {
                 state.mouse.reset_trackpad();
                 vec![
