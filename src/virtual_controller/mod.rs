@@ -2,21 +2,17 @@
 pub mod linux;
 #[cfg(target_os = "linux")]
 #[allow(unused_imports)]
-pub use linux::EmulatedDevice;
-#[cfg(target_os = "linux")]
-#[allow(unused_imports)]
 pub use linux::VirtualController;
 
 #[cfg(target_os = "windows")]
 pub mod windows;
 #[cfg(target_os = "windows")]
 #[allow(unused_imports)]
-pub use windows::EmulatedDevice;
-#[cfg(target_os = "windows")]
-#[allow(unused_imports)]
 pub use windows::VirtualController;
 
 use crate::devices::{HapticEvent, RumbleEvent};
+
+use clap::{builder::PossibleValue, ValueEnum};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 /// Backed independent controller inputs
@@ -132,4 +128,49 @@ pub trait AbstractVirtualController {
     fn send_input(&mut self, input: ControllerInput) -> anyhow::Result<()>;
     /// Receive virtual controller output
     fn recv_output(&mut self) -> anyhow::Result<Vec<ControllerOutput>>;
+}
+
+#[derive(Default, Debug, Clone, Copy, PartialEq)]
+pub enum EmulatedDevice {
+    #[cfg_attr(target_os = "windows", default)]
+    Xbox360,
+    #[cfg_attr(target_os = "linux", default)]
+    XboxElite,
+
+    DualShock4,
+    DualSenseEdge,
+}
+
+impl ValueEnum for EmulatedDevice {
+    #[cfg(target_os = "windows")]
+    fn value_variants<'a>() -> &'a [Self] {
+        &[Self::Xbox360]
+    }
+
+    #[cfg(target_os = "linux")]
+    fn value_variants<'a>() -> &'a [Self] {
+        &[
+            Self::Xbox360,
+            Self::XboxElite,
+            Self::DualShock4,
+            Self::DualSenseEdge,
+        ]
+    }
+
+    fn to_possible_value(&self) -> Option<PossibleValue> {
+        Some(match self {
+            Self::Xbox360 => PossibleValue::new("x360")
+                .alias("xbox360")
+                .help("Xbox 360 (XInput buttons and axes limits)"),
+            Self::XboxElite => PossibleValue::new("xbe")
+                .alias("xboxelite")
+                .help("Xbox Elite"),
+            Self::DualShock4 => PossibleValue::new("ds4")
+                .alias("dualshock4")
+                .help("DualShock 4"),
+            Self::DualSenseEdge => PossibleValue::new("dse")
+                .alias("dualsenseedge")
+                .help("DualSense Edge"),
+        })
+    }
 }

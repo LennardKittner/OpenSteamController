@@ -1,43 +1,14 @@
-use std::{io, ops::Neg, str::FromStr};
+use std::{io, ops::Neg};
 
 use crate::debug_println;
-use crate::virtual_controller::{AbstractVirtualController, ControllerInput, ControllerOutput};
+use crate::virtual_controller::{
+    AbstractVirtualController, ControllerInput, ControllerOutput, EmulatedDevice,
+};
 use evdev::uinput::VirtualDevice;
 use evdev::{
     AbsInfo, AbsoluteAxisCode, AttributeSet, BusType, EventType, InputEvent, InputId, KeyCode,
     RelativeAxisCode, UinputAbsSetup,
 };
-
-#[derive(Default, Debug, Clone, Copy, PartialEq)]
-pub enum EmulatedDevice {
-    Xbox360,
-    #[default]
-    XboxElite,
-    DualShock4,
-    DualSenseEdge,
-}
-
-impl FromStr for EmulatedDevice {
-    type Err = &'static str;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "x360" => Ok(Self::Xbox360),
-            "xbox360" => Ok(Self::Xbox360),
-
-            "xbe" => Ok(Self::XboxElite),
-            "xboxelite" => Ok(Self::XboxElite),
-
-            "ds4" => Ok(Self::DualShock4),
-            "dualshock4" => Ok(Self::DualShock4),
-
-            "dse" => Ok(Self::DualSenseEdge),
-            "dualsenseedge" => Ok(Self::DualSenseEdge),
-
-            _ => Err("Unknown device name, expected 'x360', 'xbox360', 'xbe', 'xboxelite', 'ds4', 'dualshock4', 'dse', or 'dualsenseedge'"),
-        }
-    }
-}
 
 const VENDOR_ID_MICROSOFT: u16 = 0x045e;
 const PRODUCT_ID_XBOX_360: u16 = 0x028e;

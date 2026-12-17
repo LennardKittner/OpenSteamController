@@ -1,27 +1,10 @@
-use std::{ops::Neg, str::FromStr, time::Duration};
+use std::{ops::Neg, time::Duration};
+
+use crate::virtual_controller::{
+    AbstractVirtualController, ControllerInput, ControllerOutput, EmulatedDevice,
+};
 
 use vigem_client::{Client, Error, XButtons, XGamepad, Xbox360Wired};
-
-use crate::virtual_controller::{AbstractVirtualController, ControllerInput, ControllerOutput};
-
-#[derive(Default, Debug, Clone, Copy, PartialEq)]
-pub enum EmulatedDevice {
-    #[default]
-    Xbox360,
-}
-
-impl FromStr for EmulatedDevice {
-    type Err = &'static str;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "x360" => Ok(Self::Xbox360),
-            "xbox360" => Ok(Self::Xbox360),
-
-            _ => return Err("Unknow device name, expected 'x360', or 'xbox360'"),
-        }
-    }
-}
 
 /// A virtual controller to send button inputs
 pub struct VirtualController {
