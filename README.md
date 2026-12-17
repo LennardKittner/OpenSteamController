@@ -63,11 +63,26 @@ A tray application providing extended support for the Steam Controller (2026) wi
 Usage: open-steam-controller [OPTIONS]
 
 Options:
-  -v, --verbose               Use verbose output
-      --monochrome-icons      Use the symbolic (monochrome) variants of the system tray icons
-  -e, --emulate <CONTROLLER>  Which device should the virtual controller emulate
-  -h, --help                  Print help
-  -V, --version               Print version
+  -v, --verbose
+          Use verbose output
+
+      --monochrome-icons
+          Use the symbolic (monochrome) variants of the system tray icons
+
+  -e, --emulate <CONTROLLER>
+          Which device should the virtual controller emulate
+
+          Possible values:
+          - x360: Xbox 360 (XInput buttons and axes limits)
+          - xbe:  Xbox Elite
+          - ds4:  DualShock 4
+          - dse:  DualSense Edge
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+  -V, --version
+          Print version
 ```
 
 | Emulated controller | `<CONTROLLER>` | Windows | Linux | D-pad hat | D-pad buttons | Trigger buttons | Paddles |
