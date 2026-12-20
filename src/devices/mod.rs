@@ -477,6 +477,7 @@ pub enum PropertyDescriptorWrapper {
     Int(PropertyDescriptor<u8>, &'static [u8]),
     Bool(PropertyDescriptor<bool>),
     String(PropertyDescriptor<String>),
+    Layout(PropertyDescriptor<Layout>),
 }
 
 pub struct PropertyDescriptor<T: 'static> {
@@ -543,13 +544,13 @@ impl DeviceProperties {
                 property_type: PropertyType::AlwaysReadOnly,
                 create_event: &|_| None,
             }),
-            PropertyDescriptorWrapper::Bool(PropertyDescriptor {
-                name: "nintendo_layout",
-                pretty_name: "Use Nintendo Layout",
-                data: Some(self.controller_layout == Layout::Nintendo),
+            PropertyDescriptorWrapper::Layout(PropertyDescriptor {
+                name: "layout",
+                pretty_name: "Layout",
+                data: Some(self.layout),
                 suffix: "",
                 property_type: PropertyType::ReadWrite,
-                create_event: &move |_| Some(DeviceCommand::SwitchLayout(Layout::Nintendo)),
+                create_event: &move |layout| Some(DeviceCommand::SwitchLayout(layout)),
             }),
         ]
     }
@@ -575,6 +576,11 @@ impl DeviceProperties {
                         property_descriptor.pretty_name,
                         &property_descriptor.data,
                         property_descriptor.suffix,
+                    ),
+                    PropertyDescriptorWrapper::Layout(property_descriptor) => (
+                        property_descriptor.pretty_name,
+                        &property_descriptor.data.map(|v| format!("{v:?}")),
+                        "",
                     ),
                 };
                 data.as_ref()
@@ -607,6 +613,12 @@ impl DeviceProperties {
                         property_descriptor.pretty_name,
                         &property_descriptor.data,
                         property_descriptor.suffix,
+                        property_descriptor.property_type,
+                    ),
+                    PropertyDescriptorWrapper::Layout(property_descriptor) => (
+                        property_descriptor.pretty_name,
+                        &property_descriptor.data.map(|v| format!("{v:?}")),
+                        "",
                         property_descriptor.property_type,
                     ),
                 };

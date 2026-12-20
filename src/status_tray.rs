@@ -8,6 +8,7 @@ use open_steam_controller::{
     devices::{
         format_int_value, DeviceCommand, DeviceProperties, PropertyDescriptorWrapper, PropertyType,
     },
+    layout::LAYOUTS,
     APP_NAME_PRETTY,
 };
 
@@ -281,6 +282,39 @@ impl Tray for StatusTray {
                                 activate: Box::new(move |_| {
                                     let _ = (create_event)(String::new());
                                 }),
+                                ..Default::default()
+                            }
+                            .into(),
+                        );
+                    }
+                    PropertyDescriptorWrapper::Layout(property) => {
+                        let Some(current_value) = property.data else {
+                            panic!("No layout selected");
+                        };
+                        let create_event = property.create_event;
+                        let sub_menu = LAYOUTS
+                            .iter()
+                            .map(|val| {
+                                let update_sender = self.update_sender.clone();
+                                StandardItem {
+                                    label: format!("{val:?}"),
+                                    enabled: *val != current_value,
+                                    activate: Box::new(move |_| {
+                                        if let Some(command) = (create_event)(*val) {
+                                            let _ = update_sender.send((device_id as u32, command));
+                                        }
+                                    }),
+                                    ..Default::default()
+                                }
+                                .into()
+                            })
+                            .collect();
+                        menu_items.push(
+                            SubMenu {
+                                label: format!("{}: {:?}", property.pretty_name, current_value,),
+                                enabled: property.property_type == PropertyType::ReadWrite
+                                    && property.data.is_some(),
+                                submenu: sub_menu,
                                 ..Default::default()
                             }
                             .into(),

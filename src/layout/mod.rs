@@ -48,6 +48,8 @@ const HAPTIC_WHEEL: HapticValues = HapticValues {
     gain: 0x00,
 };
 
+pub const LAYOUTS: [Layout; 3] = [Layout::Xbox, Layout::Nintendo, Layout::Lizard];
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 /// Events for or from the device
 pub enum Layout {
