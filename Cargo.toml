@@ -20,6 +20,9 @@ shell-escape = "0.1.5"
 dbus = "0.9"
 evdev = { git = "https://github.com/emberian/evdev", rev = "f90916dbecaf46efd54df27ac19d839d2c499dff" }
 
+[build-dependencies]
+embed-manifest = "1.5.1"
+
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 tray-icon = "0.21.3"
 winit = "0.30.13"
@@ -29,5 +32,8 @@ image = "0.25.10"
 winreg = "0.56.0"
 windows = { version = "0.62.2", features = [
     "Win32_System_LibraryLoader",
+    "Win32_System_Console",
 ] }
 vigem-client = "0.1.4"
+rfd = { version = "0.18.0", features = ["common-controls-v6"] }
+open = "5.4.5"

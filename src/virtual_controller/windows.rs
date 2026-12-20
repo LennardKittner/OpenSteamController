@@ -1,9 +1,10 @@
-use std::{ops::Neg, time::Duration};
+use std::{ops::Neg, println, time::Duration};
 
 use crate::virtual_controller::{
     AbstractVirtualController, ControllerInput, ControllerOutput, EmulatedDevice,
 };
 
+use crate::{is_stdout_visible, show_missing_vigembus_dialog};
 use vigem_client::{Client, Error, XButtons, XGamepad, Xbox360Wired};
 
 /// A virtual controller to send button inputs
@@ -69,13 +70,24 @@ fn update_digital_buttons(current_buttons: u16, input: ControllerInput) -> u16 {
 impl VirtualController {
     /// create new virtual controller
     pub fn new(_emulated: EmulatedDevice) -> Result<VirtualController, Error> {
-        let client = vigem_client::Client::connect().unwrap();
+        let client = match vigem_client::Client::connect() {
+            Ok(client) => client,
+            Err(Error::BusNotFound) => {
+                if is_stdout_visible() {
+                    eprintln!("Is ViGEmBus installed? Please refer to the installation instructions: https://docs.nefarius.at/projects/ViGEm/How-to-Install/");
+                } else {
+                    show_missing_vigembus_dialog();
+                }
+                return Err(Error::BusNotFound);
+            }
+            Err(e) => return Err(e),
+        };
         let id = vigem_client::TargetId::XBOX360_WIRED;
         let mut device = vigem_client::Xbox360Wired::new(client, id);
         std::thread::sleep(Duration::from_millis(2000));
-        device.plugin().unwrap();
+        device.plugin()?;
         std::thread::sleep(Duration::from_millis(2000));
-        device.wait_ready().unwrap();
+        device.wait_ready()?;
         Ok(Self {
             device,
             state: XGamepad::default(),
