@@ -5,8 +5,11 @@ use std::{
 
 #[cfg(target_os = "windows")]
 use image::{Rgba, RgbaImage};
-use open_steam_controller::devices::{
-    format_int_value, DeviceCommand, DeviceProperties, PropertyDescriptorWrapper, PropertyType,
+use open_steam_controller::{
+    devices::{
+        format_int_value, DeviceCommand, DeviceProperties, PropertyDescriptorWrapper, PropertyType,
+    },
+    layout::LAYOUTS,
 };
 #[cfg(target_os = "windows")]
 use tray_icon::menu::CheckMenuItem;
@@ -524,6 +527,36 @@ impl TrayApp {
                             None,
                         );
                         let _ = menu.append(&menu_item);
+                    }
+                    PropertyDescriptorWrapper::Layout(property) => {
+                        let Some(current_value) = property.data else {
+                            panic!("No layout selected");
+                        };
+
+                        let submenu = Submenu::new(
+                            format!("{}: {:?}", property.pretty_name, current_value),
+                            property.property_type == PropertyType::ReadWrite,
+                        );
+
+                        for layout in LAYOUTS {
+                            let entry =
+                                MenuItem::new(format!("{layout:?}"), layout != current_value, None);
+                            submenu.append(&entry).unwrap();
+
+                            let create_event = property.create_event;
+                            let tx = self.sender.clone();
+                            let entry_id = entry.id().clone();
+                            new_callbacks.insert(
+                                entry_id,
+                                Box::new(move || {
+                                    if let Some(event) = (create_event)(layout) {
+                                        let _ = tx.send((device_id as u32, event));
+                                    }
+                                }),
+                            );
+                        }
+
+                        menu.append(&submenu).unwrap();
                     }
                 }
             }

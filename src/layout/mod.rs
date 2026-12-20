@@ -48,6 +48,9 @@ const HAPTIC_WHEEL: HapticValues = HapticValues {
     gain: 0x00,
 };
 
+#[cfg(target_os = "windows")]
+pub const LAYOUTS: [Layout; 2] = [Layout::Xbox, Layout::Nintendo];
+#[cfg(not(target_os = "windows"))]
 pub const LAYOUTS: [Layout; 3] = [Layout::Xbox, Layout::Nintendo, Layout::Lizard];
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
