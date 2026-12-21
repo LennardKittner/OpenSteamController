@@ -130,7 +130,7 @@ Options:
 | Steam &rightarrow; A | &rightarrow; Nintendo (toggle) | &rightarrow; Xbox (toggle) | &rightarrow; Xbox/Nintendo (toggle) |
 | Steam &rightarrow; B | &rightarrow; Lizard (toggle) | &rightarrow; Lizard (toggle) | &rightarrow; Xbox/Nintendo (toggle) |
 | Steam &rightarrow; Y | Power off | Power off | Power off |
-| Quick Access Menu | &rightarrow; Lizard (hold) | &rightarrow; Lizard (hold) | &rightarrow; Xbox/Nintendo |
+| Quick Access Menu | Hold &rightarrow; Lizard | Hold &rightarrow; Lizard | Release &rightarrow; Xbox/Nintendo |
 
 ### 1. Requirements
 
