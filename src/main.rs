@@ -202,17 +202,14 @@ fn controller_handler(
                                                 for layout_output in layout::map_device_output(
                                                     &mut state, event, &props,
                                                 ) {
-                                                    match layout_output {
-                                                        MappedOutput::Controller(
+                                                    if let MappedOutput::Controller(
                                                             controller_input,
-                                                        ) => {
-                                                            if let Err(e) = virt_controller
-                                                                .send_input(controller_input)
-                                                            {
-                                                                debug_println!("{e}");
-                                                            }
+                                                        ) = layout_output {
+                                                        if let Err(e) = virt_controller
+                                                            .send_input(controller_input)
+                                                        {
+                                                            debug_println!("{e}");
                                                         }
-                                                        _ => {}
                                                     }
                                                 }
                                             }
