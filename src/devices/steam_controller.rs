@@ -111,6 +111,8 @@ impl SteamController {
             right_joystick: (0.0, 0.0),
             left_trackpad: (0.0, 0.0, 0.0),
             right_trackpad: (0.0, 0.0, 0.0),
+            accel: (0.0, 0.0, 0.0),
+            gyro: (0.0, 0.0, 0.0),
         }
     }
 

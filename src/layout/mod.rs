@@ -696,6 +696,9 @@ impl LayoutState {
             DeviceOutput::RightTrackpadTouch(p) => {
                 self.buttons_prev.set(DeviceButton::RightTrackpadTouch, p)
             }
+
+            DeviceOutput::Accel(_, _, _) => {}
+            DeviceOutput::Gyro(_, _, _) => {}
         }
     }
 }

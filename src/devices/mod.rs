@@ -792,7 +792,7 @@ pub trait Device {
     fn active_refresh_state(&mut self) -> Result<Vec<(DeviceOutput, Instant)>, DeviceError> {
         let packets = self.get_query_packets();
 
-        let mut pressed_buttons: Vec<(DeviceOutput, u32)> = vec![];
+        let mut pressed_buttons: Vec<(DeviceOutput, Instant)> = vec![];
         let mut responded = false;
         for packet in packets.into_iter() {
             self.prepare_write();

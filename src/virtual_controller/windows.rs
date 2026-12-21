@@ -135,6 +135,14 @@ impl AbstractVirtualController for VirtualController {
             ControllerInput::Mouse(_, _) => {
                 return Ok(());
             }
+
+            ControllerInput::Gyro(_, _, _) => {
+                return Ok(());
+            }
+            ControllerInput::Accel(_, _, _) => {
+                return Ok(());
+            }
+
             digital_input => {
                 self.state.buttons = vigem_client::XButtons(update_digital_buttons(
                     self.state.buttons.raw,
