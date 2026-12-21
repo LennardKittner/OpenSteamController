@@ -731,13 +731,19 @@ fn map_steam_layout(
                 Layout::Lizard => device_properties.controller_layout,
             },
         ))]),
+        DeviceOutput::A(false) => Some(Vec::new()),
+
         DeviceOutput::B(true) => Some(vec![MappedOutput::Device(DeviceCommand::SwitchLayout(
             match device_properties.layout {
                 Layout::Lizard => device_properties.controller_layout,
                 _ => Layout::Lizard,
             },
         ))]),
+        DeviceOutput::B(false) => Some(Vec::new()),
+
         DeviceOutput::Y(true) => Some(vec![MappedOutput::Device(DeviceCommand::TurnOff)]),
+        DeviceOutput::Y(false) => Some(Vec::new()),
+
         _ => None,
     }
 }
