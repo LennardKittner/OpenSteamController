@@ -580,6 +580,6 @@ impl AbstractVirtualController for VirtualController {
     }
 
     fn recv_output(&mut self) -> anyhow::Result<Vec<ControllerOutput>> {
-        Ok(self.force_feedback_events.drain(..).collect())
+        Ok(std::mem::take(&mut self.force_feedback_events))
     }
 }
