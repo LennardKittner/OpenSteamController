@@ -67,6 +67,12 @@ impl Controller {
         }
     }
 
+    pub fn get_flush_events(&mut self) -> (Vec<DeviceOutput>, Vec<DeviceOutput>) {
+        match self {
+            Controller::Hid(device) => device.get_flush_events(),
+        }
+    }
+
     pub fn try_apply(&mut self, command: DeviceCommand) -> Result<(), DeviceError> {
         match self {
             Controller::Hid(device) => device.try_apply(command),
@@ -733,6 +739,9 @@ pub trait Device {
     fn set_haptic(&mut self, event: HapticEvent) -> Result<(), DeviceError>;
     /// whether the app should periodically listen for packets from the controllers
     fn allow_passive_refresh(&mut self) -> bool;
+    /// .0: events to clear a layout to the controller zero state
+    /// .1: events to return a layout to the current controller state
+    fn get_flush_events(&self) -> (Vec<DeviceOutput>, Vec<DeviceOutput>);
 
     fn wait_for_updates(&mut self, duration: Duration) -> Option<Vec<DeviceEvent>> {
         let mut buf = self.get_response_buffer();

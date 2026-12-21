@@ -196,7 +196,35 @@ fn controller_handler(
                                     }
                                 }
                                 MappedOutput::Device(command) => {
-                                    if let Err(e) = device.try_apply(command) {
+                                    if let DeviceCommand::SwitchLayout(_) = command {
+                                        let mut process_events = |events| {
+                                            for event in events {
+                                                for layout_output in layout::map_device_output(
+                                                    &mut state, event, &props,
+                                                ) {
+                                                    match layout_output {
+                                                        MappedOutput::Controller(
+                                                            controller_input,
+                                                        ) => {
+                                                            if let Err(e) = virt_controller
+                                                                .send_input(controller_input)
+                                                            {
+                                                                debug_println!("{e}");
+                                                            }
+                                                        }
+                                                        _ => {}
+                                                    }
+                                                }
+                                            }
+                                        };
+
+                                        let (clears, resets) = device.get_flush_events();
+                                        process_events(clears);
+                                        if let Err(e) = device.try_apply(command) {
+                                            debug_println!("{e}");
+                                        }
+                                        process_events(resets);
+                                    } else if let Err(e) = device.try_apply(command) {
                                         debug_println!("{e}");
                                     }
                                 }

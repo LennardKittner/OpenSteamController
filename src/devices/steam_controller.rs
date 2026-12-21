@@ -39,6 +39,12 @@ const ANALOG_MAX: f32 = 0b01111111_11111111 as f32;
 pub struct SteamController {
     state: DeviceState,
     bitmap: u32,
+    left_trigger: f32,
+    right_trigger: f32,
+    left_joystick: (f32, f32),
+    right_joystick: (f32, f32),
+    left_trackpad: (f32, f32, f32),
+    right_trackpad: (f32, f32, f32),
 }
 
 bitflags! {
@@ -86,7 +92,16 @@ impl SteamController {
 
     /// Initially disables the "lizard mode" and constructs the controller
     pub fn new_from_state(state: DeviceState) -> Self {
-        Self { state, bitmap: 0 }
+        Self {
+            state,
+            bitmap: 0,
+            left_trigger: 0.0,
+            right_trigger: 0.0,
+            left_joystick: (0.0, 0.0),
+            right_joystick: (0.0, 0.0),
+            left_trackpad: (0.0, 0.0, 0.0),
+            right_trackpad: (0.0, 0.0, 0.0),
+        }
     }
 
     /// Builds a packet based on a given command and a payload
@@ -110,19 +125,21 @@ impl SteamController {
 
         if !changed_buttons.is_empty() {
             self.get_buttons(&changed_buttons, &button_bitmap)
+                .iter()
+                .map(|out| DeviceEvent::ButtonPressed(*out))
+                .collect()
         } else {
             vec![]
         }
     }
 
     /// Converts a bitmap of which buttons changed state and a bitmap of the current button states
-    /// into a Vec of DeviceEvent filled with digital DeviceOutput, either pressed or
-    /// released
-    fn get_buttons(&self, changes: &Button, states: &Button) -> Vec<DeviceEvent> {
+    /// into a Vec of DeviceOutput, either pressed or released
+    fn get_buttons(&self, changes: &Button, states: &Button) -> Vec<DeviceOutput> {
         changes
             .iter()
             .map(|button| {
-                DeviceEvent::ButtonPressed(bitflags_match!(button, {
+                bitflags_match!(button, {
                     Button::A =>                DeviceOutput::A(states.contains(Button::A)),
                     Button::B =>                DeviceOutput::B(states.contains(Button::B)),
                     Button::X =>                DeviceOutput::X(states.contains(Button::X)),
@@ -164,9 +181,9 @@ impl SteamController {
                     Button::PadRightTouch =>    DeviceOutput::RightTrackpadTouch(states.contains(Button::PadRightTouch)),
 
                     _ => panic!("Undefined Button!"),
-                }))
+                })
             })
-            .collect::<Vec<DeviceEvent>>()
+            .collect()
     }
 
     /// Converts two bytes of data into a value between -1.0 and 1.0
@@ -191,34 +208,46 @@ impl SteamController {
     }
 
     /// Converts four bytes of data into controller input events for the left and right trigger
-    fn handle_triggers(response: [u8; 4]) -> Vec<DeviceEvent> {
-        let left = Self::convert_analog(response[0..2].try_into().unwrap());
-        let right = Self::convert_analog(response[2..4].try_into().unwrap());
+    fn handle_triggers(&mut self, response: [u8; 4]) -> Vec<DeviceEvent> {
+        self.left_trigger = Self::convert_analog(response[0..2].try_into().unwrap());
+        self.right_trigger = Self::convert_analog(response[2..4].try_into().unwrap());
         vec![
-            DeviceEvent::ButtonPressed(DeviceOutput::LeftTrigger(left)),
-            DeviceEvent::ButtonPressed(DeviceOutput::RightTrigger(right)),
+            DeviceEvent::ButtonPressed(DeviceOutput::LeftTrigger(self.left_trigger)),
+            DeviceEvent::ButtonPressed(DeviceOutput::RightTrigger(self.right_trigger)),
         ]
     }
 
     /// Converts four bytes of data into controller input events for the left and right joystick
-    fn handle_joysticks(response: [u8; 8]) -> Vec<DeviceEvent> {
-        let (left_x, left_y) = Self::convert_analog_2d(response[0..4].try_into().unwrap());
-        let (right_x, right_y) = Self::convert_analog_2d(response[4..8].try_into().unwrap());
+    fn handle_joysticks(&mut self, response: [u8; 8]) -> Vec<DeviceEvent> {
+        self.left_joystick = Self::convert_analog_2d(response[0..4].try_into().unwrap());
+        self.right_joystick = Self::convert_analog_2d(response[4..8].try_into().unwrap());
         vec![
-            DeviceEvent::ButtonPressed(DeviceOutput::LeftJoyStick(left_x, left_y)),
-            DeviceEvent::ButtonPressed(DeviceOutput::RightJoyStick(right_x, right_y)),
+            DeviceEvent::ButtonPressed(DeviceOutput::LeftJoyStick(
+                self.left_joystick.0,
+                self.left_joystick.1,
+            )),
+            DeviceEvent::ButtonPressed(DeviceOutput::RightJoyStick(
+                self.right_joystick.0,
+                self.right_joystick.1,
+            )),
         ]
     }
 
     /// Converts four bytes of data into controller input events for the left and right trackpad
-    fn handle_trackpads(response: [u8; 12]) -> Vec<DeviceEvent> {
-        let (left_x, left_y, left_force) =
-            Self::convert_analog_3d(response[0..6].try_into().unwrap());
-        let (right_x, right_y, right_force) =
-            Self::convert_analog_3d(response[6..12].try_into().unwrap());
+    fn handle_trackpads(&mut self, response: [u8; 12]) -> Vec<DeviceEvent> {
+        self.left_trackpad = Self::convert_analog_3d(response[0..6].try_into().unwrap());
+        self.right_trackpad = Self::convert_analog_3d(response[6..12].try_into().unwrap());
         vec![
-            DeviceEvent::ButtonPressed(DeviceOutput::LeftTrackpad(left_x, left_y, left_force)),
-            DeviceEvent::ButtonPressed(DeviceOutput::RightTrackpad(right_x, right_y, right_force)),
+            DeviceEvent::ButtonPressed(DeviceOutput::LeftTrackpad(
+                self.left_trackpad.0,
+                self.left_trackpad.1,
+                self.left_trackpad.2,
+            )),
+            DeviceEvent::ButtonPressed(DeviceOutput::RightTrackpad(
+                self.right_trackpad.0,
+                self.right_trackpad.1,
+                self.right_trackpad.2,
+            )),
         ]
     }
 
@@ -294,19 +323,19 @@ impl Device for SteamController {
                 events.append(
                     &mut self.handle_buttons(response[BUTTON_LOCATION].try_into().unwrap()),
                 );
-                events.append(&mut SteamController::handle_triggers(
+                events.append(&mut self.handle_triggers(
                     // 34-35 rotate left down
                     // 36-37 rotate bottom down
                     // 42-43 rotate right down
                     // 44-45 rotate left
                     response[TRIGGER_LOCATION].try_into().unwrap(),
                 ));
-                events.append(&mut SteamController::handle_joysticks(
-                    response[JOYSTICK_LOCATION].try_into().unwrap(),
-                ));
-                events.append(&mut SteamController::handle_trackpads(
-                    response[TRACKPAD_LOCATION].try_into().unwrap(),
-                ));
+                events.append(
+                    &mut self.handle_joysticks(response[JOYSTICK_LOCATION].try_into().unwrap()),
+                );
+                events.append(
+                    &mut self.handle_trackpads(response[TRACKPAD_LOCATION].try_into().unwrap()),
+                );
             }
             RESPONSE_CONNECTION_EVENT => {
                 if let Some(event) = SteamController::handle_connection(response[1]) {
@@ -399,5 +428,42 @@ impl Device for SteamController {
         self.get_device_state()
             .write_hid_report(&SteamController::get_disable_lizard_mode_packet())?;
         Ok(Vec::new())
+    }
+
+    fn get_flush_events(&self) -> (Vec<DeviceOutput>, Vec<DeviceOutput>) {
+        let mut clear_events = vec![
+            DeviceOutput::LeftTrigger(0.0),
+            DeviceOutput::RightTrigger(0.0),
+            DeviceOutput::LeftJoyStick(0.0, 0.0),
+            DeviceOutput::RightJoyStick(0.0, 0.0),
+            DeviceOutput::LeftTrackpad(0.0, 0.0, 0.0),
+            DeviceOutput::RightTrackpad(0.0, 0.0, 0.0),
+        ];
+        let mut reset_events = vec![
+            DeviceOutput::LeftTrigger(self.left_trigger),
+            DeviceOutput::RightTrigger(self.right_trigger),
+            DeviceOutput::LeftJoyStick(self.left_joystick.0, self.left_joystick.1),
+            DeviceOutput::RightJoyStick(self.right_joystick.0, self.right_joystick.1),
+            DeviceOutput::LeftTrackpad(
+                self.left_trackpad.0,
+                self.left_trackpad.1,
+                self.left_trackpad.2,
+            ),
+            DeviceOutput::RightTrackpad(
+                self.right_trackpad.0,
+                self.right_trackpad.1,
+                self.right_trackpad.2,
+            ),
+        ];
+
+        let current_bitmap = Button::from_bits_truncate(self.bitmap);
+        let zero_bitmap = Button::from_bits_truncate(0);
+        let changed_buttons = zero_bitmap.symmetric_difference(current_bitmap);
+        if !changed_buttons.is_empty() {
+            clear_events.append(&mut self.get_buttons(&changed_buttons, &current_bitmap));
+            reset_events.append(&mut self.get_buttons(&changed_buttons, &zero_bitmap));
+        }
+
+        (clear_events, reset_events)
     }
 }
