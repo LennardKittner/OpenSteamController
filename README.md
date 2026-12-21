@@ -35,6 +35,7 @@ This project is not affiliated with, endorsed by, or associated with Valve in an
 - Shutdown controller via tray or (Steam button + Y)
 - Switch between default and Nintendo layout (swap A/B X/Y) via tray or (Steam button + A)
 - Trackpad mouse (Linux only)
+- Custom lizard mode (Linux only)
 
 
 ## Planned Feature
