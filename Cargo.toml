@@ -12,12 +12,13 @@ clap = { version = "4.5.32", features = ["derive"] }
 const_format = { version = "0.2.36", features = ["derive"] }
 hidapi = "2.6.6"
 thistermination = "1.0.0"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 dialog = "0.3.0"
 ksni = "0.2.0"
 shell-escape = "0.1.5"
 dbus = "0.9"
-evdev = "0.13.2"
+evdev = { git = "https://github.com/emberian/evdev", rev = "f90916dbecaf46efd54df27ac19d839d2c499dff" }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 tray-icon = "0.21.3"
