@@ -255,6 +255,7 @@ pub struct VirtualController {
     mouse: VirtualDevice,
     force_feedback_events: Vec<ControllerOutput>,
     smooth_wheel_error: (f32, f32),
+    hi_res_smooth_wheel_error: (f32, f32),
 }
 
 impl VirtualController {
@@ -370,6 +371,8 @@ impl VirtualController {
         let mut mouse_axes = AttributeSet::<RelativeAxisCode>::new();
         mouse_axes.insert(RelativeAxisCode::REL_X);
         mouse_axes.insert(RelativeAxisCode::REL_Y);
+        mouse_axes.insert(RelativeAxisCode::REL_HWHEEL);
+        mouse_axes.insert(RelativeAxisCode::REL_WHEEL);
         mouse_axes.insert(RelativeAxisCode::REL_HWHEEL_HI_RES);
         mouse_axes.insert(RelativeAxisCode::REL_WHEEL_HI_RES);
         let mouse = VirtualDevice::builder()?
@@ -384,6 +387,7 @@ impl VirtualController {
             mouse,
             force_feedback_events: vec![],
             smooth_wheel_error: (0.0, 0.0),
+            hi_res_smooth_wheel_error: (0.0, 0.0),
         })
     }
 }
@@ -492,31 +496,58 @@ impl AbstractVirtualController for VirtualController {
                 ));
                 mevents.push(InputEvent::new(
                     EventType::RELATIVE.0,
+                    RelativeAxisCode::REL_HWHEEL.0,
+                    x,
+                ));
+                mevents.push(InputEvent::new(
+                    EventType::RELATIVE.0,
                     RelativeAxisCode::REL_WHEEL_HI_RES.0,
                     y * SMOOTH_WHEEL_MULTIPLIER,
                 ));
+                mevents.push(InputEvent::new(
+                    EventType::RELATIVE.0,
+                    RelativeAxisCode::REL_WHEEL.0,
+                    y,
+                ));
             }
             ControllerInput::SmoothWheel(x, y) => {
-                let x = x * (SMOOTH_WHEEL_MULTIPLIER as f32);
-                let y = y * (SMOOTH_WHEEL_MULTIPLIER as f32);
+                let hi_scale = SMOOTH_WHEEL_MULTIPLIER as f32;
 
-                let x = x + self.smooth_wheel_error.0;
-                let x_out = x as i32;
-                self.smooth_wheel_error.0 = x - (x_out as f32);
+                let hi_x = (x * hi_scale) + self.hi_res_smooth_wheel_error.0;
+                let hi_x_out = hi_x as i32;
+                self.hi_res_smooth_wheel_error.0 = hi_x - (hi_x_out as f32);
 
-                let y = y + self.smooth_wheel_error.1;
-                let y_out = y as i32;
-                self.smooth_wheel_error.1 = y - (y_out as f32);
+                let lo_x = x + self.smooth_wheel_error.0;
+                let lo_x_out = lo_x as i32;
+                self.smooth_wheel_error.0 = lo_x - (lo_x_out as f32);
+
+                let hi_y = (y * hi_scale) + self.hi_res_smooth_wheel_error.1;
+                let hi_y_out = hi_y as i32;
+                self.hi_res_smooth_wheel_error.1 = hi_y - (hi_y_out as f32);
+
+                let lo_y = y + self.smooth_wheel_error.1;
+                let lo_y_out = lo_y as i32;
+                self.smooth_wheel_error.1 = lo_y - (lo_y_out as f32);
 
                 mevents.push(InputEvent::new(
                     EventType::RELATIVE.0,
                     RelativeAxisCode::REL_HWHEEL_HI_RES.0,
-                    x_out,
+                    hi_x_out,
+                ));
+                mevents.push(InputEvent::new(
+                    EventType::RELATIVE.0,
+                    RelativeAxisCode::REL_HWHEEL.0,
+                    lo_x_out,
                 ));
                 mevents.push(InputEvent::new(
                     EventType::RELATIVE.0,
                     RelativeAxisCode::REL_WHEEL_HI_RES.0,
-                    y_out,
+                    hi_y_out,
+                ));
+                mevents.push(InputEvent::new(
+                    EventType::RELATIVE.0,
+                    RelativeAxisCode::REL_WHEEL.0,
+                    lo_y_out,
                 ));
             }
             ControllerInput::Mouse(x, y) => {
