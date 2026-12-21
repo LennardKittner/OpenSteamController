@@ -36,7 +36,7 @@ This project is not affiliated with, endorsed by, or associated with Valve in an
 - Switch between default and Nintendo layout (swap A/B X/Y) via tray or (Steam button + A)
 - Trackpad mouse (Linux only)
 - Custom lizard mode (Linux only)
-
+- Support rumble/haptics (Linux only)
 
 ## Planned Feature
 
@@ -48,7 +48,6 @@ This project is not affiliated with, endorsed by, or associated with Valve in an
 - Publish on crates.io
 - Expand informations provided in tray
 - Show battery status of lowest controller in tray icon
-- Support rumble/haptics
 
 #### Maybe Features
 
