@@ -203,8 +203,9 @@ fn controller_handler(
                                                     &mut state, event, &props,
                                                 ) {
                                                     if let MappedOutput::Controller(
-                                                            controller_input,
-                                                        ) = layout_output {
+                                                        controller_input,
+                                                    ) = layout_output
+                                                    {
                                                         if let Err(e) = virt_controller
                                                             .send_input(controller_input)
                                                         {
