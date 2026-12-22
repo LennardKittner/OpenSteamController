@@ -1,4 +1,4 @@
-use std::{ops::Neg, time::Duration};
+use std::{ops::Neg, time::Duration, time::Instant};
 
 use crate::virtual_controller::{
     AbstractVirtualController, ControllerInput, ControllerOutput, EmulatedDevice,
@@ -84,7 +84,7 @@ impl VirtualController {
 }
 
 impl AbstractVirtualController for VirtualController {
-    fn send_input(&mut self, input: ControllerInput) -> anyhow::Result<()> {
+    fn send_input(&mut self, input: ControllerInput, _time: Instant) -> anyhow::Result<()> {
         match input {
             ControllerInput::Ignore => {}
 
@@ -135,6 +135,14 @@ impl AbstractVirtualController for VirtualController {
             ControllerInput::Mouse(_, _) => {
                 return Ok(());
             }
+
+            ControllerInput::Gyro(_, _, _) => {
+                return Ok(());
+            }
+            ControllerInput::Accel(_, _, _) => {
+                return Ok(());
+            }
+
             digital_input => {
                 self.state.buttons = vigem_client::XButtons(update_digital_buttons(
                     self.state.buttons.raw,

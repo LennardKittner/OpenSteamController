@@ -94,6 +94,9 @@ impl ControllerLayout for LizardLayout {
                 state.mouse.reset_trackpad();
                 vec![]
             }
+
+            DeviceOutput::Accel(_, _, _) => vec![],
+            DeviceOutput::Gyro(_, _, _) => vec![],
         }
     }
 }

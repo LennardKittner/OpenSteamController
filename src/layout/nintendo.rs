@@ -89,6 +89,13 @@ impl ControllerLayout for NintendoLayout {
                 state.mouse.reset_trackpad();
                 vec![]
             }
+
+            DeviceOutput::Accel(sway, surge, heave) => vec![MappedOutput::Controller(
+                ControllerInput::Accel(sway, surge, heave),
+            )],
+            DeviceOutput::Gyro(pitch, roll, yaw) => vec![MappedOutput::Controller(
+                ControllerInput::Gyro(pitch, roll, yaw),
+            )],
         }
     }
 }
