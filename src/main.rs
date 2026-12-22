@@ -179,7 +179,10 @@ fn controller_handler(
                             virt_controller = Some(vc);
                             state = LayoutState::new();
                         }
-                        Err(e) => eprintln!("Failed to create virtual controller {e}"),
+                        Err(e) => {
+                            eprintln!("Failed to create virtual controller {e}");
+                            std::process::exit(1);
+                        }
                     }
                 }
 

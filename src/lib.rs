@@ -41,6 +41,35 @@ pub enum RuleState {
     RuleMatch(bool),
 }
 
+#[cfg(target_os = "windows")]
+pub fn show_missing_vigembus_dialog() {
+    const URL: &str = "https://docs.nefarius.at/projects/ViGEm/How-to-Install/";
+    const OPEN_LABEL: &str = "Open instructions";
+
+    let result = rfd::MessageDialog::new()
+        .set_title(APP_NAME_PRETTY)
+        .set_description("Is ViGEmBus installed? Please refer to the installation instructions.")
+        .set_buttons(rfd::MessageButtons::OkCancelCustom(
+            OPEN_LABEL.to_string(),
+            "Close".to_string(),
+        ))
+        .set_level(rfd::MessageLevel::Error)
+        .show();
+
+    if result == rfd::MessageDialogResult::Custom(OPEN_LABEL.to_string()) {
+        if let Err(e) = open::that(URL) {
+            eprintln!("Failed to open {URL}: {e}");
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn is_stdout_visible() -> bool {
+    use windows::Win32::System::Console::GetConsoleWindow;
+
+    unsafe { !GetConsoleWindow().is_invalid() }
+}
+
 #[cfg(target_os = "linux")]
 pub fn check_rule(path: &str, rules: &str) -> RuleState {
     let mut rule_state;
